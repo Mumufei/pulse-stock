@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Pulse 阶段一报告</title>
+<style>
+@page{size:A4;margin:17mm 19mm}*{box-sizing:border-box}body{font-family:"Noto Sans CJK SC","Noto Sans SC","AR PL UMing CN",sans-serif;color:#1d2430;font-size:10.2pt;line-height:1.48;margin:0}h1{text-align:center;font-size:18pt;line-height:1.25;margin:0 0 4pt;color:#111827}header{text-align:center;color:#596579;font-size:9pt;border-bottom:1px solid #cbd5e1;padding-bottom:10pt;margin-bottom:10pt}h2{font-size:11pt;margin:8pt 0 3pt;color:#0f426d}p{margin:0 0 4pt;text-align:justify}footer{border-top:1px solid #cbd5e1;margin-top:8pt;padding-top:5pt;font-size:8.5pt;color:#596579}.status{margin-top:5pt;padding:5pt 7pt;background:#eff6ff;border-left:2px solid #2997ff;font-size:8.8pt}
+</style></head><body>
+<h1>Pulse：基于 FastAPI 与 React 的 Mock 股票行情看板</h1>
+<header>阶段一系统实现与联调报告</header>
+<h2>1 引言</h2>
+<p>本阶段目标是快速验证股票代码输入、后端数据处理与前端行情展示的完整链路。为避免外部行情源、密钥与网络稳定性影响原型验收，系统先采用确定性 Mock 数据构建可运行 MVP，并通过统一 REST API 为后续真实数据适配预留接口。</p>
+<h2>2 方法</h2>
+<p>系统采用前后端分离的 Monorepo：React/Vite 实现暗黑扁平行情界面，FastAPI 提供带 CORS 的 JSON 服务。后端实现健康检查、股票搜索、报价和历史 OHLCV 四类接口；内置深证成指、上证指数、AAPL、NVDA、TSLA 与腾讯控股，未收录代码由哈希种子生成稳定行情。前端提交代码后并行请求报价与历史数据，以 SVG 渲染面积线或蜡烛图、成交量及关键指标。</p>
+<h2>3 实验</h2>
+<p>在本地环境对健康检查、搜索、预置标的报价、任意代码报价及 1D/5D 历史数据执行接口冒烟测试，所有请求均返回 HTTP 200；任意代码报价带有 Mock 标识，历史数据点数量与周期定义一致。前端生产构建成功（Vite 5.4），页面覆盖股票检索、周期切换、图表形态切换和快捷关注标的。测试证明本地前后端契约可用，尚未对公网跨域链路进行实测。</p>
+<h2>4 结论</h2>
+<p>阶段一核心软件骨架与交互链路已实现，Mock 模式不依赖第三方行情服务，接口边界清晰，具备继续接入真实数据的基础。下一步应配置 GitHub 远端及云托管授权，部署前后端并验证公网访问、CORS 与冷启动提示。当前行情仅用于功能演示，不构成投资建议。</p>
+<div class="status"><b>交付状态：</b>项目源码已在本地完成；代码仓库远端与在线访问链接待发布授权后生成。API 文档：<code>/docs</code>。</div>
+<footer>关键词：前后端分离；FastAPI；React；Mock 行情；Vibe Coding。</footer>
+</body></html>
