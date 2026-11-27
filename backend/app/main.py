@@ -5,10 +5,12 @@ import math
 import os
 import random
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 app = FastAPI(title="Stock Pulse API", version="0.1.0", description="Mock-first 股票行情 API")
@@ -158,3 +160,11 @@ def get_history(symbol: str, period: Literal["1D", "5D", "1M", "1Y"] = Query(def
     last = points[-1]
     points[-1] = last.model_copy(update={"close": quote.price, "high": max(last.high, quote.price), "low": min(last.low, quote.price)})
     return History(symbol=quote.symbol, range=period, points=points)
+
+
+# In a local production run, FastAPI serves the compiled web app and API from
+# one origin. The mount is optional so API-only development still works before
+# the frontend has been built.
+FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if FRONTEND_DIST.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")

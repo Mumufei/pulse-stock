@@ -1,33 +1,29 @@
-\documentclass[UTF8,10pt,a4paper]{ctexart}
+\documentclass[UTF8,10pt,a4paper,fontset=none]{ctexart}
 \usepackage[margin=1.65cm]{geometry}
-\usepackage{enumitem}
-\usepackage{titlesec}
 \usepackage{hyperref}
-\usepackage{xcolor}
 \pagestyle{empty}
 \setlength{\parindent}{2em}
 \setlength{\parskip}{2pt}
-\titleformat{\section}{\bfseries\small}{\thesection}{.5em}{}
-\titlespacing*{\section}{0pt}{5pt}{2pt}
 \hypersetup{colorlinks=true,urlcolor=blue}
 \begin{document}
 \begin{center}
-{\LARGE\bfseries Pulse：基于 FastAPI 与 React 的 Mock 股票行情看板}\[-1pt]
-{\small 阶段一系统实现与联调报告}\
+{\LARGE\bfseries Pulse：基于 FastAPI 与 React 的 Mock 股票行情看板}\\[-1pt]
+{\small 阶段一系统实现与联调报告}
 \end{center}
 \vspace{-5pt}
 
-\section{引言}
+\section*{引言}
 本阶段旨在快速验证股票代码输入、后端数据处理与前端行情展示的完整链路。为降低外部行情源、密钥与网络稳定性对原型验收的影响，系统采用确定性 Mock 数据完成可运行 MVP，并以独立 REST API 保留后续切换真实数据适配器的空间。
 
-\section{方法}
-系统采用前后端分离的 Monorepo：React/Vite 实现暗黑扁平行情界面，FastAPI 提供带 CORS 的 JSON 服务。后端实现健康检查、股票搜索、报价及历史 OHLCV 四类接口；为常见指数及股票提供预置标的，未收录代码由哈希种子生成稳定行情。前端提交代码后并行请求报价与所选周期历史数据，以 SVG 渲染面积线/蜡烛图及成交量，并展示价格、涨跌幅和关键指标。
+\section*{方法}
+系统采用前后端分离的 Monorepo：React/Vite 实现暗黑扁平行情界面，FastAPI 提供 JSON 服务。后端实现健康检查、股票搜索、报价及历史 OHLCV 四类接口；内置指数与股票标的，未收录代码由哈希种子生成稳定行情。前端请求报价与所选周期历史数据，以 SVG 渲染面积线或蜡烛图及关键指标；生产构建由 FastAPI 同端口托管。
 
-\section{实验}
-本地验收包含后端接口健康状态、预置代码与任意代码查询，以及前端开发构建和页面访问。健康检查返回服务状态与数据源标识；报价响应包含价格、涨跌、盘口字段和 Mock 标记；历史接口支持 1D、5D、1M、1Y 周期，返回合法 OHLCV 序列。搜索框、快捷关注标的及周期控件均复用同一 API 调用链。所有行情均为演示数据；公网部署与外部访问尚未完成，因此实验结论限于本地环境。
+\section*{实验}
+本地测试覆盖健康检查、搜索、预置及任意代码报价、1D/5D 历史数据，接口均返回 HTTP 200。前端 Vite 生产构建成功；通过本机单端口服务访问页面、健康检查与 AAPL 报价均返回 HTTP 200，验证了前后端完整链路。行情为演示用 Mock 数据。
 
-\section{结论}
-阶段一的软件骨架和核心交互已实现，前后端契约明确，Mock 模式使演示不依赖第三方数据服务。下一阶段可在不改变前端调用方式的前提下替换行情适配器，并完成公网部署后复测跨域和冷启动行为。\textbf{交付：}代码仓库（本地，未关联远端）；在线访问链接（待部署）。
+\section*{结论}
+阶段一的软件骨架和核心交互已实现，Mock 模式使演示不依赖第三方数据服务，接口边界清晰，为接入真实数据提供基础。本阶段完成本机部署；GitHub 仓库和云端部署留待后续阶段。行情仅用于功能演示，不构成投资建议。\textbf{本地访问：}\\
+\url{http://127.0.0.1:8000}；API 文档：\url{http://127.0.0.1:8000/docs}。
 
 \vfill
 {\footnotesize 技术栈：React、Vite、FastAPI、Pydantic；数据源：Mock。}
