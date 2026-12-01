@@ -33,11 +33,14 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 ## 后续云部署配置
 
-仓库保留 `backend/render.yaml` 和 `frontend/vercel.json` 作为后续部署配置；当前阶段只完成本机部署，尚未发布至云平台。
+项目可部署到腾讯云 CloudBase CloudRun：根目录 `Dockerfile` 将 React/Vite 静态页面和 FastAPI API 打包到同一个容器，默认监听 9000 端口。CloudRun 发布后页面和 API 使用同一域名，不需要单独配置 CORS 域名。发布前端或后端代码更新后，重新部署该容器即可。
+
+`backend/render.yaml` 与 `frontend/vercel.json` 仍保留为备选托管平台配置。
 
 ## 交付状态
 
 - 本地访问：<http://127.0.0.1:8000>（运行服务时可用）
 - 本地 API 文档：<http://127.0.0.1:8000/docs>
-- GitHub 仓库与云端访问：后续阶段处理
+- GitHub 仓库：[Mumufei/pulse-stock](https://github.com/Mumufei/pulse-stock)
+- CloudBase 在线访问：部署完成后更新
 - 一页报告：[`doc/phase1_report.pdf`](doc/phase1_report.pdf)，源文件为 [`doc/phase1_report.tex`](doc/phase1_report.tex)
