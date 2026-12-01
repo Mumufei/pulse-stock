@@ -10,9 +10,9 @@
 <h2>2 方法</h2>
 <p>系统采用前后端分离的 Monorepo：React/Vite 实现暗黑扁平行情界面，FastAPI 提供带 CORS 的 JSON 服务。后端实现健康检查、股票搜索、报价和历史 OHLCV 四类接口；内置深证成指、上证指数、AAPL、NVDA、TSLA 与腾讯控股，未收录代码由哈希种子生成稳定行情。前端提交代码后并行请求报价与历史数据，以 SVG 渲染面积线或蜡烛图、成交量及关键指标。</p>
 <h2>3 实验</h2>
-<p>在本地环境对健康检查、搜索、预置标的报价、任意代码报价及 1D/5D 历史数据执行接口冒烟测试，所有请求均返回 HTTP 200；任意代码报价带有 Mock 标识，历史数据点数量与周期定义一致。前端使用 Vite 5.4 构建后由 FastAPI 同端口托管。访问首页、健康检查及 AAPL 报价均返回 HTTP 200，验证了本机完整链路。</p>
+<p>本地接口冒烟测试覆盖健康检查、搜索、预置及任意代码报价和 1D/5D 历史数据，均返回 HTTP 200。前端生产构建与 FastAPI 打包为同一 CloudRun 容器（端口 9000、最小实例 0）。公网部署后，首页、健康检查、搜索、AAPL 报价及 1M 历史接口均返回 HTTP 200，验证前后端链路。报价和历史数据均带有 Mock 属性。</p>
 <h2>4 结论</h2>
-<p>阶段一核心软件骨架与交互链路已实现，Mock 模式不依赖第三方行情服务，接口边界清晰，具备继续接入真实数据的基础。本阶段完成本机部署，后续可接入真实行情并另行建立 GitHub 仓库和云端服务。当前行情仅用于功能演示，不构成投资建议。</p>
-<div class="status"><b>本地交付：</b>访问 <code>http://127.0.0.1:8000</code>；接口文档 <code>/docs</code>。GitHub 仓库与云端部署留待后续阶段。</div>
+<p>阶段一核心链路已在腾讯云 CloudBase 公网运行，Mock 适配器使演示不依赖第三方行情服务，并为后续真实行情接入保留统一 API。项目源码已托管于 GitHub。服务按请求扩缩，首次访问可能冷启动；行情仅用于功能演示，不构成投资建议。</p>
+<div class="status"><b>交付：</b>源码 <code>github.com/Mumufei/pulse-stock</code>；线上看板 <code>https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com</code>；API 文档路径 <code>/docs</code>。</div>
 <footer>关键词：前后端分离；FastAPI；React；Mock 行情；Vibe Coding。</footer>
 </body></html>
