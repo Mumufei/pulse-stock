@@ -44,4 +44,4 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 - GitHub 仓库：[Mumufei/pulse-stock](https://github.com/Mumufei/pulse-stock)
 - CloudBase 在线访问：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com>
 - CloudBase API 文档：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com/docs>
-- 一页报告：[`doc/phase1_report.pdf`](doc/phase1_report.pdf)，源文件为 [`doc/phase1_report.tex`](doc/phase1_report.tex)
+- 模板格式一页报告：[`doc/phase1_final_report.pdf`](doc/phase1_final_report.pdf)，XeLaTeX 源文件为 [`doc/phase1_final_report.tex`](doc/phase1_final_report.tex)；字体资源位于 `doc/report_assets/`

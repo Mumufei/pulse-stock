@@ -1,0 +1,57 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,left=2.0cm,right=2.0cm,top=2.0cm,bottom=2.0cm]{geometry}
+\usepackage[UTF8,fontset=none]{ctex}
+\usepackage{fontspec}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\setmainfont{Palatino Linotype.ttf}[Path=report_assets/,AutoFakeBold=1.5]
+\setCJKmainfont{SimSun.ttf}[Path=report_assets/,AutoFakeBold=2]
+\renewcommand{\emph}[1]{\textbf{#1}}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{2pt}
+\titleformat{\section}{\bfseries\large}{\thesection}{0.55em}{}
+\titlespacing*{\section}{0pt}{5pt}{2pt}
+\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=black}
+\urlstyle{same}
+
+\newcommand{\experiName}{基于 Vibe Coding 的股票行情看板实现}
+\newcommand{\supervisor}{李润楠}
+\newcommand{\name}{待填写}
+\newcommand{\studentNum}{待填写}
+\newcommand{\dateYear}{2026}
+\newcommand{\dateMonth}{12}
+\newcommand{\dateDay}{1}
+
+\begin{document}
+\begin{center}
+    {\LARGE \bfseries 《多模态机器学习》实践报告}
+\end{center}
+\begin{center}
+    \emph{实践名称}\underline{\makebox[24em][c]{\experiName}}
+    \emph{指导教师}\underline{\makebox[7em][c]{\supervisor}}\\[5pt]
+    \emph{姓名}\underline{\makebox[5em][c]{\name}}
+    \emph{学号}\underline{\makebox[9em][c]{\studentNum}}
+    \emph{实践日期}\underline{\makebox[3em][c]{\dateYear}}\emph{年}%
+    \underline{\makebox[2em][c]{\dateMonth}}\emph{月}%
+    \underline{\makebox[2em][c]{\dateDay}}\emph{日}
+    \emph{成绩评定}\underline{\hspace{4em}}\\[4pt]
+    \rule{\textwidth}{0.2em}
+\end{center}
+
+\begin{center}
+    {\Large \bfseries 阶段一：前后端分离股票行情系统}
+\end{center}
+
+\section{引言}
+本实践面向快速原型交付，目标是构建可访问的股票行情 Web 系统，验证“输入股票代码—后端处理—前端展示”的完整链路。由于阶段一允许使用 Mock 数据，系统优先验证接口契约、交互流程及部署可行性，不将演示行情用于投资判断。
+
+\section{方法}
+系统采用 React 18、Vite 5 与 FastAPI 构成前后端分离架构。后端提供健康检查、股票搜索、报价和历史 OHLCV 四类 REST 接口；预置深证成指、上证指数、AAPL、NVDA、TSLA 及腾讯控股，其他代码由确定性种子生成 Mock 行情。前端提交代码后并行请求报价和历史数据，以暗色金融界面展示价格、涨跌幅、指标和 SVG 面积线/蜡烛图。生产环境将前端静态文件与 API 打入同一 Docker 容器，部署于腾讯云 CloudBase CloudRun。
+
+\section{实验}
+本地接口冒烟测试覆盖健康检查、搜索、预置及任意代码报价、1D/5D 历史数据，均返回 HTTP 200；Vite 生产构建成功。云端容器使用 9000 端口、健康接口 `/api/v1/health`，最小实例数设为 0。公网回归测试中，首页、`/docs`、健康检查、AAPL 搜索与报价、1M 历史接口均返回 HTTP 200，历史接口返回 30 个数据点，前后端链路正常。
+
+\section{结论}
+阶段一已完成从代码输入到行情展示的可运行闭环，并在 CloudBase 公网部署；统一 API 与数据适配边界便于后续替换真实行情源。报价和历史数据当前均为 Mock，首次访问可能受实例冷启动影响。交付链接：\href{https://github.com/Mumufei/pulse-stock}{GitHub 仓库}；\href{https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com}{在线看板}；\href{https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com/docs}{API 文档}。
+
+\end{document}
