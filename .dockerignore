@@ -6,3 +6,11 @@
 **/__pycache__
 **/*.py[cod]
 backend/app/test_server.py
+doc
+README.md
+run-local.sh
+run-local.bat
+render.yaml
+backend/render.yaml
+frontend/vercel.json
+cloudbaserc.json

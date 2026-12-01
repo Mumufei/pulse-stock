@@ -13,7 +13,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app/backend
 COPY backend/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
-COPY backend/app ./app
+RUN mkdir -p ./app
+COPY backend/app/__init__.py ./app/__init__.py
+COPY backend/app/main.py ./app/main.py
 COPY --from=frontend-build /src/frontend/dist /app/frontend/dist
 EXPOSE 9000
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-9000}"]
