@@ -1,0 +1,7 @@
+{
+  "envId": "boring-anaconda-d7f9lwb9dbc8bf41",
+  "$schema": "https://static.cloudbase.net/cli/cloudbaserc.schema.json",
+  "cloudrun": {
+    "name": "pulse-stock"
+  }
+}

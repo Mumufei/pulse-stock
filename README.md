@@ -33,7 +33,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 ## 后续云部署配置
 
-项目部署在腾讯云 CloudBase CloudRun：根目录 `Dockerfile` 将 React/Vite 静态页面和 FastAPI API 打包到同一个容器，监听 9000 端口。页面和 API 使用同一域名，不需要额外配置 CORS 域名。实例采用按请求扩缩（最小实例数 0），空闲时可能缩容，首次访问有冷启动延时。
+项目部署在腾讯云 CloudBase CloudRun：根目录 `cloudbaserc.json` 固定环境 ID 与服务名，`Dockerfile` 将 React/Vite 静态页面和 FastAPI API 打包到同一个容器，监听 9000 端口。页面和 API 使用同一域名，不需要额外配置 CORS 域名。实例采用按请求扩缩（最小实例数 0），空闲时可能缩容，首次访问有冷启动延时。
 
 `backend/render.yaml` 与 `frontend/vercel.json` 仍保留为备选托管平台配置。
 
