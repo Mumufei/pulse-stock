@@ -1,11 +1,15 @@
 .git
 .vercel
+.env
+**/.env
 **/node_modules
 **/dist
 **/.venv
 **/__pycache__
 **/*.py[cod]
 backend/app/test_server.py
+backend/tests
+backend/sample_raw.json
 doc
 README.md
 run-local.sh
@@ -14,3 +18,10 @@ render.yaml
 backend/render.yaml
 frontend/vercel.json
 cloudbaserc.json
+artifacts
+specs
+*.pdf
+*.zip
+report.tex
+guidence.html
+juflow-main.zip

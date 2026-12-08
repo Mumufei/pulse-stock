@@ -1,0 +1,38 @@
+name: Stock intelligence refresh
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stock-intel-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Trigger signed CloudRun incremental fetch
+        env:
+          INTEL_BASE_URL: ${{ secrets.INTEL_BASE_URL }}
+          INTEL_SCHEDULER_SECRET: ${{ secrets.INTEL_SCHEDULER_SECRET }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$INTEL_BASE_URL" || -z "$INTEL_SCHEDULER_SECRET" ]]; then
+            echo "Missing INTEL_BASE_URL or INTEL_SCHEDULER_SECRET repository secret" >&2
+            exit 1
+          fi
+          timestamp="$(date -u +%s)"
+          body='{}'
+          signature="$(printf '%s' "${timestamp}.${body}" | openssl dgst -sha256 -hmac "$INTEL_SCHEDULER_SECRET" -hex | awk '{print $NF}')"
+          curl --fail --silent --show-error --max-time 300 \
+            -X POST "${INTEL_BASE_URL%/}/api/v1/intel/scheduled" \
+            -H 'Content-Type: application/json' \
+            -H "X-Pulse-Timestamp: ${timestamp}" \
+            -H "X-Pulse-Signature: ${signature}" \
+            --data "$body"

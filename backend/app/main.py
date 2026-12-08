@@ -1,17 +1,23 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import math
 import os
 import random
+import time
+import asyncio
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query
+import httpx
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from app.intel import EastmoneyAdapter, SOURCE_NAMES, fetch_sources
+from app.intel_store import insert_items, last_run, list_items, save_run
 
 app = FastAPI(title="Stock Pulse API", version="0.1.0", description="Mock-first 股票行情 API")
 origins = os.getenv("CORS_ORIGINS", "*").split(",")
@@ -74,6 +80,44 @@ class History(BaseModel):
     range: str
     points: list[Candle]
     is_mock: bool = True
+
+
+class IntelFetchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=40)
+    limit: int = Field(default=10, ge=1, le=20)
+    sources: list[str] = Field(default_factory=lambda: ["cninfo", "eastmoney_news", "eastmoney_search"])
+
+
+_schedule_lock = asyncio.Lock()
+
+
+async def _run_intel(query: str, limit: int, sources: list[str], trigger_type: str) -> dict:
+    started = datetime.now(timezone.utc).isoformat()
+    code, stock_name, by_source, errors = await fetch_sources(query, limit, sources)
+    source_stats = {}
+    all_items = []
+    for source in sources:
+        items = by_source.get(source, [])
+        source_stats[source] = {
+            "name": SOURCE_NAMES.get(source, source),
+            "fetched": len(items),
+            "failed": source in errors,
+            "error": errors.get(source),
+        }
+        all_items.extend(items)
+    fetched, inserted = insert_items(all_items)
+    summary = {
+        "query": query,
+        "stock_code": code,
+        "stock_name": stock_name,
+        "fetched": fetched,
+        "inserted": inserted,
+        "skipped": fetched - inserted,
+        "sources": source_stats,
+    }
+    failed = bool(errors) and not all_items
+    save_run(trigger_type, started, "failed" if failed else "partial" if errors else "success", summary)
+    return summary
 
 
 def normalized(symbol: str) -> str:
@@ -160,6 +204,70 @@ def get_history(symbol: str, period: Literal["1D", "5D", "1M", "1Y"] = Query(def
     last = points[-1]
     points[-1] = last.model_copy(update={"close": quote.price, "high": max(last.high, quote.price), "low": min(last.low, quote.price)})
     return History(symbol=quote.symbol, range=period, points=points)
+
+
+@app.post("/api/v1/intel/fetch")
+async def fetch_intel(request: IntelFetchRequest):
+    """Fetch real A-share filings/news/search discoveries and store idempotently."""
+    try:
+        return await _run_intel(request.query, request.limit, request.sources, "manual")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (httpx.HTTPError, OSError, RuntimeError) as exc:
+        raise HTTPException(status_code=502, detail="采集或持久化暂时失败，请稍后重试") from exc
+
+
+@app.get("/api/v1/intel")
+async def get_intel(
+    query: str = Query(min_length=1, max_length=40),
+    source: str = Query(default="all", max_length=40),
+    sort: Literal["time", "relevance", "hot"] = "time",
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+):
+    try:
+        code, _ = await EastmoneyAdapter().resolve(query)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    total, items = list_items(code, limit, offset, source, sort)
+    return {"query": query, "stock_code": code, "total": total, "items": items}
+
+
+@app.get("/api/v1/intel/status")
+def get_intel_status():
+    return {
+        "scheduler": "github_actions_10m",
+        "enabled": bool(os.getenv("INTEL_SCHEDULER_SECRET", "").strip()),
+        "watchlist": [x.strip() for x in os.getenv("INTEL_WATCHLIST", "600519").split(",") if x.strip()],
+        "sources": [x.strip() for x in os.getenv("INTEL_SCHEDULE_SOURCES", "cninfo,eastmoney_news,eastmoney_search").split(",") if x.strip()],
+        "last_run": last_run(),
+    }
+
+
+@app.post("/api/v1/intel/scheduled")
+async def run_scheduled_intel(request: Request):
+    secret = os.getenv("INTEL_SCHEDULER_SECRET", "")
+    timestamp = request.headers.get("x-pulse-timestamp", "")
+    signature = request.headers.get("x-pulse-signature", "")
+    if not secret or not timestamp.isdigit() or abs(int(time.time()) - int(timestamp)) > 300:
+        raise HTTPException(status_code=401, detail="定时任务签名无效或已过期")
+    body = await request.body()
+    signed = timestamp.encode() + b"." + body
+    expected = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, signature):
+        raise HTTPException(status_code=401, detail="定时任务签名无效或已过期")
+    if _schedule_lock.locked():
+        return {"status": "skipped", "reason": "previous scheduled run is still active"}
+    async with _schedule_lock:
+        watchlist = [x.strip() for x in os.getenv("INTEL_WATCHLIST", "600519").split(",") if x.strip()]
+        sources = [x.strip() for x in os.getenv("INTEL_SCHEDULE_SOURCES", "cninfo,eastmoney_news,eastmoney_search").split(",") if x.strip()]
+        reports = []
+        for query in watchlist[:20]:
+            try:
+                reports.append(await _run_intel(query, 10, sources, "scheduled"))
+            except Exception as exc:
+                reports.append({"query": query, "error": type(exc).__name__})
+        return {"status": "ok", "ran_at": datetime.now(timezone.utc).isoformat(), "reports": reports}
 
 
 # In a local production run, FastAPI serves the compiled web app and API from

@@ -30,6 +30,27 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 - `GET /api/v1/stocks/search?q=AAPL`
 - `GET /api/v1/stocks/{symbol}/quote`
 - `GET /api/v1/stocks/{symbol}/history?range=1M`（周期：1D、5D、1M、1Y）
+- `POST /api/v1/intel/fetch`，JSON 可指定 `sources`，抓取选定信息源并按 `INTEL_STORE` 配置幂等写入 SQLite/CloudBase PG
+- `GET /api/v1/intel?query=600519`，读取已保存原文和清洗稿
+
+## 阶段二：A 股场外情报
+
+系统提供三类真实来源：巨潮资讯上市公司公告（下载 PDF 并抽取全文）、东方财富财经新闻以及东方财富搜索发现。搜索/新闻源如果只提供摘要，会按摘要标注；页面使用纯文本呈现原文与清洗稿，并保留可核验的来源/PDF 链接。搜索关键词可输入 6 位代码或公司名称。抓取源故障会独立显示，不会生成 Mock 情报。
+
+运行本地服务后，可在“场外情报”面板查询和抓取，也可用命令行核验巨潮公告原文：
+
+```bash
+cd backend
+python -m app.intel 600519 --limit 10 --save-raw tests/fixtures/cninfo_600519.json
+```
+
+`POST /api/v1/intel/fetch` 接受 `{ "query":"600519", "limit":10, "sources":["cninfo","eastmoney_news","eastmoney_search"] }`；`GET /api/v1/intel?query=600519&sort=time` 读取已保存记录，支持来源过滤及 `time`、`relevance`、`hot` 排序。热度是可解释的相关性/72 小时新鲜度估算，不代表平台阅读或互动量。
+
+本地默认 SQLite 位于 `backend/data/stock_intel.db`，可用 `STOCK_INTEL_DB_PATH` 改路径。CloudRun 容器的本地磁盘不保证持久性；正式部署须设置 `INTEL_STORE=cloudbase_pg`、`CLOUDBASE_ENV_ID` 和仅在服务端使用的 `CLOUDBASE_APIKEY`，并先应用 `cloudbase/migrations/20261208120000_create_stock_intel.sql`。Tavily 搜索为可选源，需后端配置 `TAVILY_API_KEY`；未配置时不影响其他来源。
+
+GitHub Actions 工作流 `.github/workflows/intel-scheduled.yml` 配置了每 10 分钟触发 CloudRun 的 HMAC 签名请求。启用前需在 CloudRun 设置 `INTEL_SCHEDULER_SECRET`、`INTEL_WATCHLIST`（逗号分隔股票代码）和 `INTEL_SCHEDULE_SOURCES`，并在 GitHub Actions Secrets 设置 `INTEL_BASE_URL` 与同值 `INTEL_SCHEDULER_SECRET`。页面 `/api/v1/intel/status` 显示启用状态与最近运行结果。
+
+阶段二本地联调使用 600519 实际抓取公告、财经新闻和搜索发现各 10 条；相同查询复抓时新增 0 条、跳过 30 条。情报区清洗文本截图：[清洗稿](artifacts/phase2-600519-clean.png)，[原始文本](artifacts/phase2-600519-raw.png)。本地验收运行 `cd backend && python -m unittest discover -s tests -v` 与 `cd frontend && npm run build`。云端 PG、CloudRun 和 GitHub Actions 尚需配置密钥并部署后才能完成在线验收。
 
 ## 后续云部署配置
 
