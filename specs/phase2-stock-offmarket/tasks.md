@@ -2,8 +2,9 @@
 
 - [x] 1. 数据存储与迁移
   - [x] 定义 IntelItem 与字段映射，保留 SQLite 本地后端并加入 CloudBase PG REST 生产存储分支。
-  - [x] 新增 PG migration：stock_intel 表、唯一 content_hash、标的/来源/时间索引。
-  - [x] 在云端应用 migration 并验证 PG 读写与记录持久化。
+  - [x] 新增 PG migration：stock_intel 表、来源指纹与文本指纹唯一键、标的/来源/时间索引。
+  - [x] 修正历史 Eastmoney naïve timestamp 的 UTC/上海时区偏差并应用到云端。
+  - [x] 在云端应用 migration 并验证 PG 读写、双键去重与记录持久化。
   - _需求：FR-3_
 - [x] 2. 真实来源适配器
   - [x] CNINFO 搜索代码、抓公告 PDF、抽取全文并保存原始/抽取文本与 PDF 直链。
@@ -26,7 +27,7 @@
   - [x] 设置 CloudRun/GitHub 密钥并观察实际调度成功。
   - _需求：FR-5_
 - [x] 6. 验证和交付
-  - [x] 13 项单测、接口集成测试、Vite build、公网浏览器与窄屏交互验收。
+  - [x] 17 项单测、接口集成测试、Vite build、公网浏览器与窄屏交互验收。
   - [x] 用 600519 实抓 30 条（三个来源各 10 条），验证线上重复抓取幂等，保存原始/清洗页面截图。
   - [x] 完成云端数据库验证，更新 CloudRun、GitHub、报告和压缩包。
   - _需求：FR-1—FR-7、交付验收物_

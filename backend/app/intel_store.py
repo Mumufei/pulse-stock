@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import sqlite3
 from datetime import datetime, timezone
@@ -45,6 +46,7 @@ def _connect(path: Path | None = None) -> sqlite3.Connection:
             published_at TEXT NOT NULL,
             fetched_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
             content_hash TEXT NOT NULL UNIQUE,
+            text_hash TEXT NOT NULL DEFAULT '',
             relevance_score REAL NOT NULL DEFAULT 0,
             heat_score REAL NOT NULL DEFAULT 0,
             heat_method TEXT NOT NULL DEFAULT 'freshness_and_relevance_estimate',
@@ -63,12 +65,32 @@ def _connect(path: Path | None = None) -> sqlite3.Connection:
         "heat_score": "REAL NOT NULL DEFAULT 0",
         "heat_method": "TEXT NOT NULL DEFAULT 'freshness_and_relevance_estimate'",
         "source_metadata": "TEXT NOT NULL DEFAULT '{}'",
+        "text_hash": "TEXT NOT NULL DEFAULT ''",
     }
     for column, declaration in additions.items():
         if column not in existing:
             db.execute(f"ALTER TABLE stock_intel ADD COLUMN {column} {declaration}")
+    # Backfill the second dedupe key for databases created before Phase 2 P1.
+    # If old rows already share a source/text, retain both records and salt the
+    # legacy duplicate's key so the new unique index can be installed safely.
+    seen_text_hashes: set[tuple[str, str, str]] = set()
+    legacy_rows = db.execute(
+        "SELECT id, stock_code, source, clean_content, content_hash, text_hash FROM stock_intel ORDER BY id"
+    ).fetchall()
+    for row in legacy_rows:
+        if row["text_hash"]:
+            seen_text_hashes.add((row["stock_code"], row["source"], row["text_hash"]))
+            continue
+        text_hash = hashlib.md5((row["clean_content"] or "").encode("utf-8")).hexdigest()
+        key = (row["stock_code"], row["source"], text_hash)
+        if key in seen_text_hashes:
+            text_hash = hashlib.md5(f"{text_hash}:{row['content_hash']}".encode("utf-8")).hexdigest()
+            key = (row["stock_code"], row["source"], text_hash)
+        seen_text_hashes.add(key)
+        db.execute("UPDATE stock_intel SET text_hash = ? WHERE id = ?", (text_hash, row["id"]))
     db.execute("CREATE INDEX IF NOT EXISTS stock_intel_stock_published_idx ON stock_intel(stock_code, published_at DESC)")
     db.execute("CREATE INDEX IF NOT EXISTS stock_intel_stock_source_published_idx ON stock_intel(stock_code, source, published_at DESC)")
+    db.execute("CREATE UNIQUE INDEX IF NOT EXISTS stock_intel_stock_source_text_hash_idx ON stock_intel(stock_code, source, text_hash)")
     db.execute("""
         CREATE TABLE IF NOT EXISTS stock_intel_runs (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -113,6 +135,7 @@ def _as_record(item: IntelItem) -> dict:
         "original_pdf_url": item.original_pdf_url,
         "published_at": item.published_at,
         "content_hash": item.content_hash,
+        "text_hash": item.text_hash,
         "relevance_score": item.relevance_score,
         "heat_score": item.heat_score,
         "heat_method": item.heat_method,
@@ -128,7 +151,7 @@ def insert_items(items: Iterable[IntelItem], path: Path | None = None) -> tuple[
         with httpx.Client(timeout=15, headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}) as client:
             for item in rows:
                 response = client.post(base_url, json=_as_record(item))
-                if response.status_code in (409, 422) and any(code in response.text.lower() for code in ("23505", "duplicate key", "unique constraint", "content_hash")):
+                if response.status_code in (409, 422) and any(code in response.text.lower() for code in ("23505", "duplicate key", "unique constraint", "content_hash", "text_hash")):
                     continue
                 response.raise_for_status()
                 inserted += 1
@@ -141,13 +164,13 @@ def insert_items(items: Iterable[IntelItem], path: Path | None = None) -> tuple[
                 INSERT OR IGNORE INTO stock_intel
                 (stock_code, stock_name, source, source_type, source_id, title,
                  raw_content, clean_content, content_kind, url, original_pdf_url,
-                 published_at, content_hash, relevance_score, heat_score, heat_method, source_metadata)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 published_at, content_hash, text_hash, relevance_score, heat_score, heat_method, source_metadata)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 item.stock_code, item.stock_name, item.source, item.source_type, item.source_id,
                 item.title, item.raw_content, item.clean_content, item.content_kind, item.url,
                 item.original_pdf_url, item.published_at or "",
-                item.content_hash, item.relevance_score, item.heat_score, item.heat_method,
+                item.content_hash, item.text_hash, item.relevance_score, item.heat_score, item.heat_method,
                 json.dumps(_source_metadata(item), ensure_ascii=False),
             ))
             inserted += max(cursor.rowcount, 0)
@@ -162,7 +185,7 @@ def list_items(
     if store_mode() == "cloudbase_pg":
         base_url, api_key = _pg_config()
         params: dict[str, str | int] = {
-            "select": "id,stock_code,stock_name,source,source_type,source_id,title,raw_content,clean_content,content_kind,url,original_pdf_url,published_at,fetched_at,content_hash,relevance_score,heat_score,heat_method,source_metadata",
+            "select": "id,stock_code,stock_name,source,source_type,source_id,title,raw_content,clean_content,content_kind,url,original_pdf_url,published_at,fetched_at,content_hash,text_hash,relevance_score,heat_score,heat_method,source_metadata",
             "stock_code": f"eq.{query}", "limit": limit, "offset": offset,
             "order": {"time": "published_at.desc", "relevance": "relevance_score.desc,published_at.desc", "hot": "heat_score.desc,published_at.desc"}[sort],
         }
@@ -192,7 +215,7 @@ def list_items(
         records = db.execute(f"""
             SELECT id, stock_code, stock_name, source, source_type, source_id, title,
                    raw_content, clean_content, content_kind, url, original_pdf_url,
-                   published_at, fetched_at, content_hash, relevance_score, heat_score,
+                   published_at, fetched_at, content_hash, text_hash, relevance_score, heat_score,
                    heat_method, source_metadata
             FROM stock_intel WHERE {where} ORDER BY {sort_sql} LIMIT ? OFFSET ?
         """, (*values, limit, offset)).fetchall()

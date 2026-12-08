@@ -19,6 +19,7 @@ from typing import Any
 from urllib.error import URLError
 from urllib.parse import urlencode, urljoin, urlparse, urlunparse
 from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -31,6 +32,7 @@ HEADERS = {
     "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126 Safari/537.36",
     "Accept": "application/json, text/plain, */*",
 }
+SHANGHAI = ZoneInfo("Asia/Shanghai")
 SOURCE_NAMES = {
     "cninfo": "巨潮资讯公告",
     "eastmoney_news": "东方财富财经新闻",
@@ -65,6 +67,7 @@ class IntelItem:
     published_at: str | None
     fetched_at: str
     content_hash: str
+    text_hash: str
     relevance_score: float
     heat_score: float
     heat_method: str
@@ -163,16 +166,18 @@ def _parse_datetime(value: str | None) -> datetime | None:
     text = re.sub(r"\.(\d{3})$", r".\1", text)
     for fmt in ("%Y-%m-%d %H:%M:%S:%f", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
         try:
-            return datetime.strptime(text, fmt).replace(tzinfo=timezone.utc)
+            return datetime.strptime(text, fmt).replace(tzinfo=SHANGHAI)
         except ValueError:
             pass
     try:
         result = datetime.fromisoformat(text.replace("Z", "+00:00"))
-        return result if result.tzinfo else result.replace(tzinfo=timezone.utc)
+        result = result if result.tzinfo else result.replace(tzinfo=SHANGHAI)
+        return result.astimezone(SHANGHAI)
     except ValueError:
         try:
             result = parsedate_to_datetime(text)
-            return result if result.tzinfo else result.replace(tzinfo=timezone.utc)
+            result = result if result.tzinfo else result.replace(tzinfo=SHANGHAI)
+            return result.astimezone(SHANGHAI)
         except (TypeError, ValueError):
             return None
 
@@ -218,7 +223,14 @@ def _make_item(
     if original_pdf_url:
         original_pdf_url = _safe_http_url(original_pdf_url)
     published = _parse_datetime(published_at)
-    relevance, heat = _scores(query, stock_name, title, clean_text(raw_content), published)
+    clean_content = clean_text(raw_content)
+    fetched = datetime.now(SHANGHAI)
+    assert fetched.tzinfo is not None and fetched.utcoffset() is not None, "fetched_at must be timezone-aware"
+    assert published is None or published.tzinfo is not None, "published_at must be timezone-aware when present"
+    assert published is None or published <= fetched, (
+        f"published_at {published.isoformat()} must not be later than fetched_at {fetched.isoformat()}"
+    )
+    relevance, heat = _scores(query, stock_name, title, clean_content, published)
     return IntelItem(
         stock_code=stock_code,
         stock_name=clean_text(stock_name),
@@ -227,13 +239,14 @@ def _make_item(
         source_id=source_id,
         title=clean_text(title),
         raw_content=raw_content,
-        clean_content=clean_text(raw_content),
+        clean_content=clean_content,
         content_kind=content_kind,
         url=url,
         original_pdf_url=original_pdf_url,
         published_at=published.isoformat() if published else None,
-        fetched_at=datetime.now(timezone.utc).isoformat(),
+        fetched_at=fetched.isoformat(),
         content_hash=_fingerprint(stock_code, source, source_id, title, url, published),
+        text_hash=hashlib.md5(clean_content.encode("utf-8")).hexdigest(),
         relevance_score=relevance,
         heat_score=heat,
         heat_method="0.55*relevance+0.45*72h_exponential_freshness; no provider interaction metrics",
@@ -386,7 +399,7 @@ class CninfoAdapter:
             date_ms = row.get("announcementTime")
             published = None
             if isinstance(date_ms, (int, float)):
-                published = datetime.fromtimestamp(date_ms / 1000, timezone.utc).astimezone().isoformat()
+                published = datetime.fromtimestamp(date_ms / 1000, timezone.utc).astimezone(SHANGHAI).isoformat()
             url = "https://www.cninfo.com.cn/new/disclosure/detail?stockCode=" + code_row + "&announcementId=" + str(row.get("announcementId", ""))
             return _make_item(
                 query=query, stock_code=code, stock_name=str(row.get("secName") or stock_name),

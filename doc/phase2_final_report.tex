@@ -5,6 +5,7 @@
 \usepackage[UTF8,fontset=none]{ctex}
 \usepackage{fontspec}
 \usepackage{hyperref}
+\usepackage{graphicx}
 \setmainfont{Palatino Linotype.ttf}[Path=report_assets/,AutoFakeBold=1.5]
 \setCJKmainfont{SimSun.ttf}[Path=report_assets/,AutoFakeBold=2]
 \setCJKfamilyfont{kai}{SimSun.ttf}[Path=report_assets/]
@@ -60,10 +61,22 @@
 A 股研判需要结合上市公司公告、财经新闻与网络热点，但这些文本来源异构、发布时间不一，且原文难以统一检索。阶段二目标是在既有 Web 系统中建立真实数据采集、结构化存储和前端核验闭环，同时保持来源可追溯，避免将搜索摘要误标为全文。
 
 \section{方法}
-系统采用 React/Vite 前端与 FastAPI 后端。CNINFO 适配器按股票代码检索公告并下载 PDF 抽取全文；Eastmoney 适配器分别获取财经新闻摘要和搜索发现。采集结果统一记录标的、来源、发布时间、原文链接、原始文本及清洗文本，以 SHA-256 指纹幂等写入 CloudBase PostgreSQL；SQLite 仅供本地开发。前端支持来源过滤、时间/相关性/热度估算排序以及原文与清洗文本切换。定时更新由 GitHub Actions 每 10 分钟发送 HMAC 签名请求至 CloudRun，密钥仅存服务端和仓库 Secrets。
+系统采用 React/Vite 前端与 FastAPI 后端。CNINFO 适配器按股票代码检索公告并下载 PDF 抽取全文；Eastmoney 适配器分别获取财经新闻摘要和搜索发现。来源无时区的发布时间按 Asia/Shanghai 解析，并断言其不晚于抓取时点；采集结果以来源指纹和基于清洗文本的第二指纹幂等写入 CloudBase PostgreSQL，SQLite 仅供本地开发。前端支持来源过滤、时间/相关性/热度估算排序及原文/清洗文切换。定时更新由 GitHub Actions 每 10 分钟发送 HMAC 签名请求至 CloudRun。
 
 \section{实验}
-对 600519 进行线上实测，公告、新闻和搜索发现各返回 10 条，共写入 30 条；再次抓取得到新增 0 条、去重跳过 30 条，PG 列表接口读回三类记录。首页与健康检查在线返回 HTTP 200；13 项后端单元/接口测试通过，前端 Vite 构建通过，窄屏浏览器无横向溢出。截图分别展示清洗文本、原始文本及抓取统计。
+对 600519 进行线上实测，公告、新闻和搜索发现各返回 10 条，共写入 30 条；再次抓取得到新增 0 条、去重跳过 30 条，PG 列表接口读回三类记录。首页与健康检查在线返回 HTTP 200；10 项核心验收检查通过，前端 Vite 构建通过，窄屏浏览器无横向溢出。截图分别展示东方财富新闻原始摘要、清洗文本及抓取统计。
+
+\vspace{2pt}
+\begin{center}
+\begin{minipage}[t]{0.49\textwidth}\centering
+  \includegraphics[width=\linewidth,height=4.8cm,keepaspectratio]{../artifacts/phase2-600519-raw.png}\\[-2pt]
+  {\footnotesize (a) 东方财富新闻原始摘要}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering
+  \includegraphics[width=\linewidth,height=4.8cm,keepaspectratio]{../artifacts/phase2-600519-clean.png}\\[-2pt]
+  {\footnotesize (b) 清洗文本与抓取统计}
+\end{minipage}
+\end{center}
 
 \section{结论}
 本阶段完成了 A 股场外文本从真实来源采集、去重持久化到交互展示的链路，并配置了外部十分钟调度。热度为相关性与时间衰减估算，不代表平台阅读或互动量；新闻及搜索来源可能仅提供摘要，数据完整性受上游可用性影响。交付：\href{https://github.com/Mumufei/pulse-stock}{项目仓库}；\href{https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com}{在线系统}；截图见 \texttt{artifacts/phase2-600519-*.png}。

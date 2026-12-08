@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 
-from app.intel import IntelItem, _make_item, _parse_json_or_jsonp, _safe_http_url, clean_text, normalize_code_or_keyword
+from app.intel import SHANGHAI, IntelItem, _make_item, _parse_datetime, _parse_json_or_jsonp, _safe_http_url, clean_text, normalize_code_or_keyword
 from app.intel_store import insert_items, list_items
 from app.main import app
 
@@ -22,7 +22,7 @@ def item(source="cninfo", hash_value="hash-1", published="2026-12-02T09:00:00+00
         source_id=hash_value, title="贵州茅台会议决议公告", raw_content="<p>原文</p>", clean_content="原文",
         content_kind="full_text", url="https://www.cninfo.com.cn/item/" + hash_value,
         original_pdf_url="https://static.cninfo.com.cn/item.pdf", published_at=published,
-        fetched_at="2026-12-02T09:00:00+00:00", content_hash=hash_value,
+        fetched_at="2026-12-02T17:00:00+08:00", content_hash=hash_value, text_hash="md5-text-hash",
         relevance_score=score, heat_score=heat, heat_method="test", source_metadata={"fixture": True},
     )
 
@@ -54,6 +54,26 @@ class IntelUtilsTest(unittest.TestCase):
             url="https://www.cninfo.com.cn/item/1", published_at="2026-12-01")
         self.assertEqual(record.stock_name, "贵州茅台")
 
+    def test_naive_provider_time_is_interpreted_as_shanghai_time(self):
+        parsed = _parse_datetime("2026-12-08 17:35:00")
+        self.assertEqual(parsed.tzinfo, SHANGHAI)
+        self.assertEqual(parsed.isoformat(), "2026-12-08T17:35:00+08:00")
+
+    def test_item_asserts_publish_time_is_not_after_fetch_time(self):
+        record = _make_item(query="600519", stock_code="600519", stock_name="贵州茅台",
+            source="eastmoney_news", source_type="news", source_id="old-news",
+            title="新闻", raw_content="正文", content_kind="summary",
+            url="https://example.com/news", published_at="2026-12-08 17:35:00")
+        published = _parse_datetime(record.published_at)
+        fetched = _parse_datetime(record.fetched_at)
+        self.assertEqual(fetched.tzinfo, SHANGHAI)
+        self.assertLessEqual(published, fetched)
+        with self.assertRaises(AssertionError):
+            _make_item(query="600519", stock_code="600519", stock_name="贵州茅台",
+                source="eastmoney_news", source_type="news", source_id="future-news",
+                title="未来新闻", raw_content="正文", content_kind="summary",
+                url="https://example.com/future", published_at="2099-01-01 00:00:00")
+
     def test_real_announcement_snapshot_contains_ten_original_records(self):
         fixture = Path(__file__).parent / "fixtures" / "cninfo_600519.json"
         records = json.loads(fixture.read_text(encoding="utf-8"))
@@ -78,6 +98,18 @@ class IntelStoreTest(unittest.TestCase):
         self.assertEqual(rows[0]["clean_content"], "原文")
         self.assertEqual(rows[0]["source_metadata"]["fixture"], True)
         self.assertEqual(rows[0]["source_metadata"]["original_pdf_url"], "https://static.cninfo.com.cn/item.pdf")
+
+    def test_clean_text_hash_is_second_idempotency_key(self):
+        first = item(hash_value="source-id-one")
+        second = replace(first, source_id="source-id-two", content_hash="another-content-hash", url="https://www.cninfo.com.cn/item/two")
+        self.assertEqual(first.text_hash, second.text_hash)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "intel.sqlite"
+            self.assertEqual(insert_items([first], path), (1, 1))
+            self.assertEqual(insert_items([second], path), (1, 0))
+            total, rows = list_items("600519", path=path)
+        self.assertEqual(total, 1)
+        self.assertEqual(rows[0]["text_hash"], first.text_hash)
 
     def test_source_filter_and_deterministic_score_sort(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -121,6 +153,11 @@ class IntelApiTest(unittest.IsolatedAsyncioTestCase):
             response = await self.client.post("/api/v1/intel/fetch", json={"query": "600519", "sources": ["cninfo"]})
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["sources"]["eastmoney_news"]["failed"])
+
+    async def test_health_distinguishes_mock_quotes_from_live_intelligence(self):
+        response = await self.client.get("/api/v1/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["data_source"], {"quotes": "mock", "intel": "live"})
 
     async def test_scheduled_endpoint_rejects_missing_signature(self):
         os.environ["INTEL_SCHEDULER_SECRET"] = "test-secret"

@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 from app.intel import EastmoneyAdapter, SOURCE_NAMES, fetch_sources
 from app.intel_store import insert_items, last_run, list_items, save_run
 
-app = FastAPI(title="Stock Pulse API", version="0.1.0", description="Mock-first 股票行情 API")
+app = FastAPI(title="Stock Pulse API", version="0.2.0", description="A 股行情与真实场外情报 API")
 origins = os.getenv("CORS_ORIGINS", "*").split(",")
 app.add_middleware(
     CORSMiddleware,
@@ -159,7 +159,7 @@ def quote_for(symbol: str) -> Quote:
 
 @app.get("/api/v1/health")
 def health():
-    return {"status": "ok", "data_source": "mock", "timestamp": datetime.now(timezone.utc).isoformat()}
+    return {"status": "ok", "data_source": {"quotes": "mock", "intel": "live"}, "timestamp": datetime.now(timezone.utc).isoformat()}
 
 
 @app.get("/api/v1/stocks/search", response_model=list[SearchItem])
