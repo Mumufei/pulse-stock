@@ -46,11 +46,11 @@ python -m app.intel 600519 --limit 10 --save-raw tests/fixtures/cninfo_600519.js
 
 `POST /api/v1/intel/fetch` 接受 `{ "query":"600519", "limit":10, "sources":["cninfo","eastmoney_news","eastmoney_search"] }`；`GET /api/v1/intel?query=600519&sort=time` 读取已保存记录，支持来源过滤及 `time`、`relevance`、`hot` 排序。热度是可解释的相关性/72 小时新鲜度估算，不代表平台阅读或互动量。
 
-本地默认 SQLite 位于 `backend/data/stock_intel.db`，可用 `STOCK_INTEL_DB_PATH` 改路径。CloudRun 容器的本地磁盘不保证持久性；正式部署须设置 `INTEL_STORE=cloudbase_pg`、`CLOUDBASE_ENV_ID` 和仅在服务端使用的 `CLOUDBASE_APIKEY`，并先应用 `cloudbase/migrations/20261208120000_create_stock_intel.sql`。Tavily 搜索为可选源，需后端配置 `TAVILY_API_KEY`；未配置时不影响其他来源。
+本地默认 SQLite 位于 `backend/data/stock_intel.db`，可用 `STOCK_INTEL_DB_PATH` 改路径。CloudRun 使用 CloudBase PG 持久化（migration 已应用）；容器本地磁盘不作为持久数据存储。PG 服务密钥仅通过 CloudRun 环境变量 `CLOUDBASE_APIKEY` 注入。Tavily 搜索为可选源，需后端配置 `TAVILY_API_KEY`；当前实时搜索由东方财富 API 提供。
 
-GitHub Actions 工作流 `.github/workflows/intel-scheduled.yml` 配置了每 10 分钟触发 CloudRun 的 HMAC 签名请求。启用前需在 CloudRun 设置 `INTEL_SCHEDULER_SECRET`、`INTEL_WATCHLIST`（逗号分隔股票代码）和 `INTEL_SCHEDULE_SOURCES`，并在 GitHub Actions Secrets 设置 `INTEL_BASE_URL` 与同值 `INTEL_SCHEDULER_SECRET`。页面 `/api/v1/intel/status` 显示启用状态与最近运行结果。
+GitHub Actions 工作流 `.github/workflows/intel-scheduled.yml` 每 10 分钟以 HMAC 签名请求 CloudRun；CloudRun watchlist 为 600519，三个来源均启用。所需密钥已分别写入 CloudRun 环境变量和 GitHub Actions Secrets。页面 `/api/v1/intel/status` 显示启用状态与最近运行结果。
 
-阶段二本地联调使用 600519 实际抓取公告、财经新闻和搜索发现各 10 条；相同查询复抓时新增 0 条、跳过 30 条。情报区清洗文本截图：[清洗稿](artifacts/phase2-600519-clean.png)，[原始文本](artifacts/phase2-600519-raw.png)。本地验收运行 `cd backend && python -m unittest discover -s tests -v` 与 `cd frontend && npm run build`。云端 PG、CloudRun 和 GitHub Actions 尚需配置密钥并部署后才能完成在线验收。
+阶段二线上验收使用 600519 实际抓取公告、财经新闻和搜索发现各 10 条；首次写入 30 条，后续重复抓取新增 0 条、跳过 30 条。CloudBase PG 读取、CloudRun 部署与 GitHub Actions 定时工作流均已验证，工作流每 10 分钟运行并通过手动触发测试。截图：[清洗稿](artifacts/phase2-600519-clean.png)，[原始文本](artifacts/phase2-600519-raw.png)。本地验收运行 `cd backend && python -m unittest discover -s tests -v` 与 `cd frontend && npm run build`；[定时任务运行记录](https://github.com/Mumufei/pulse-stock/actions/runs/48059139982)。
 
 ## 后续云部署配置
 
@@ -65,4 +65,6 @@ GitHub Actions 工作流 `.github/workflows/intel-scheduled.yml` 配置了每 10
 - GitHub 仓库：[Mumufei/pulse-stock](https://github.com/Mumufei/pulse-stock)
 - CloudBase 在线访问：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com>
 - CloudBase API 文档：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com/docs>
-- 模板格式一页报告：[`doc/phase1_final_report.pdf`](doc/phase1_final_report.pdf)，XeLaTeX 源文件为 [`doc/phase1_final_report.tex`](doc/phase1_final_report.tex)；字体资源位于 `doc/report_assets/`
+- 阶段二一页报告：[`doc/phase2_final_report.pdf`](doc/phase2_final_report.pdf)，XeLaTeX 源文件为 [`doc/phase2_final_report.tex`](doc/phase2_final_report.tex)；课程字体资源位于 `doc/report_assets/`
+- 阶段二代码与证据包：[`artifacts/phase2-delivery.zip`](artifacts/phase2-delivery.zip)；线上原始/清洗截图见 [`artifacts/`](artifacts/)
+- GitHub Actions 十分钟任务：[运行记录](https://github.com/Mumufei/pulse-stock/actions/runs/48059139982)

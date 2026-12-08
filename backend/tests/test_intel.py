@@ -5,12 +5,13 @@ import os
 import tempfile
 import time
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import httpx
 
-from app.intel import IntelItem, _parse_json_or_jsonp, _safe_http_url, clean_text, normalize_code_or_keyword
+from app.intel import IntelItem, _make_item, _parse_json_or_jsonp, _safe_http_url, clean_text, normalize_code_or_keyword
 from app.intel_store import insert_items, list_items
 from app.main import app
 
@@ -45,6 +46,13 @@ class IntelUtilsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             _safe_http_url("javascript:alert(1)")
         self.assertEqual(_safe_http_url("https://example.org/item"), "https://example.org/item")
+
+    def test_company_names_from_highlighted_source_are_cleaned(self):
+        record = _make_item(query="600519", stock_code="600519", stock_name="&lt;em&gt;贵州茅台&lt;/em&gt;",
+            source="cninfo", source_type="announcement", source_id="announcement-1",
+            title="公告", raw_content="正文", content_kind="full_text",
+            url="https://www.cninfo.com.cn/item/1", published_at="2026-12-01")
+        self.assertEqual(record.stock_name, "贵州茅台")
 
     def test_real_announcement_snapshot_contains_ten_original_records(self):
         fixture = Path(__file__).parent / "fixtures" / "cninfo_600519.json"
@@ -87,6 +95,14 @@ class IntelStoreTest(unittest.TestCase):
             insert_items([item(hash_value="unknown-time", published=None)], path)
             _, rows = list_items("600519", path=path)
         self.assertEqual(rows[0]["published_at"], "")
+
+    def test_legacy_stock_name_markup_is_cleaned_when_read(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "intel.sqlite"
+            legacy = replace(item(hash_value="legacy-name"), stock_name="<em>贵州茅台</em>")
+            insert_items([legacy], path)
+            _, rows = list_items("600519", path=path)
+        self.assertEqual(rows[0]["stock_name"], "贵州茅台")
 
 
 class IntelApiTest(unittest.IsolatedAsyncioTestCase):

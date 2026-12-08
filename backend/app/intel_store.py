@@ -10,7 +10,7 @@ from typing import Iterable
 
 import httpx
 
-from app.intel import IntelItem
+from app.intel import IntelItem, clean_text
 
 
 def store_mode() -> str:
@@ -172,6 +172,8 @@ def list_items(
             response = client.get(base_url, params=params)
             response.raise_for_status()
         rows = response.json()
+        for row in rows:
+            row["stock_name"] = clean_text(row.get("stock_name", ""))
         content_range = response.headers.get("content-range", "")
         try:
             total = int(content_range.rsplit("/", 1)[1])
@@ -196,6 +198,7 @@ def list_items(
         """, (*values, limit, offset)).fetchall()
     result = [dict(row) for row in records]
     for row in result:
+        row["stock_name"] = clean_text(row.get("stock_name", ""))
         try:
             row["source_metadata"] = json.loads(row["source_metadata"] or "{}")
         except (TypeError, json.JSONDecodeError):

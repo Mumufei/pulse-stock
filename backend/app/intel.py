@@ -221,7 +221,7 @@ def _make_item(
     relevance, heat = _scores(query, stock_name, title, clean_text(raw_content), published)
     return IntelItem(
         stock_code=stock_code,
-        stock_name=stock_name,
+        stock_name=clean_text(stock_name),
         source=source,
         source_type=source_type,
         source_id=source_id,
