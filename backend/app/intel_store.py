@@ -5,6 +5,7 @@ import json
 import hashlib
 import os
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
@@ -105,6 +106,21 @@ def _connect(path: Path | None = None) -> sqlite3.Connection:
     return db
 
 
+@contextmanager
+def _session(path: Path | None = None):
+    """Commit/rollback sqlite work and always release the file handle."""
+    db = _connect(path)
+    try:
+        yield db
+    except Exception:
+        db.rollback()
+        raise
+    else:
+        db.commit()
+    finally:
+        db.close()
+
+
 def _pg_config() -> tuple[str, str]:
     env_id = os.getenv("CLOUDBASE_ENV_ID", os.getenv("TCB_ENV", "")).strip()
     api_key = os.getenv("CLOUDBASE_APIKEY", "").strip()
@@ -158,7 +174,7 @@ def insert_items(items: Iterable[IntelItem], path: Path | None = None) -> tuple[
         return len(rows), inserted
 
     inserted = 0
-    with _connect(path) as db:
+    with _session(path) as db:
         for item in rows:
             cursor = db.execute("""
                 INSERT OR IGNORE INTO stock_intel
@@ -210,7 +226,7 @@ def list_items(
     if source != "all":
         where += " AND source = ?"
         values.append(source)
-    with _connect(path) as db:
+    with _session(path) as db:
         total = db.execute(f"SELECT COUNT(*) FROM stock_intel WHERE {where}", values).fetchone()[0]
         records = db.execute(f"""
             SELECT id, stock_code, stock_name, source, source_type, source_id, title,
@@ -241,7 +257,7 @@ def save_run(trigger_type: str, started_at: str, status: str, summary: dict, pat
             )
             response.raise_for_status()
         return
-    with _connect(path) as db:
+    with _session(path) as db:
         db.execute("INSERT INTO stock_intel_runs(trigger_type,started_at,completed_at,status,summary) VALUES (?,?,?,?,?)",
                    (trigger_type, started_at, completed_at, status, json.dumps(summary, ensure_ascii=False)))
 
@@ -255,7 +271,7 @@ def last_run(path: Path | None = None) -> dict | None:
             response.raise_for_status()
         rows = response.json()
         return rows[0] if rows else None
-    with _connect(path) as db:
+    with _session(path) as db:
         row = db.execute("SELECT trigger_type,started_at,completed_at,status,summary FROM stock_intel_runs ORDER BY id DESC LIMIT 1").fetchone()
     if not row:
         return None

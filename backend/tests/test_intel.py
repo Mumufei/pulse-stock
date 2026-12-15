@@ -154,10 +154,15 @@ class IntelApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["sources"]["eastmoney_news"]["failed"])
 
-    async def test_health_distinguishes_mock_quotes_from_live_intelligence(self):
-        response = await self.client.get("/api/v1/health")
+    async def test_health_reports_live_market_sources(self):
+        with patch("app.main.market_phase", return_value={"phase": "已收盘"}):
+            response = await self.client.get("/api/v1/health")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["data_source"], {"quotes": "mock", "intel": "live"})
+        self.assertEqual(
+            response.json()["data_source"],
+            {"quotes": "live", "history": "live", "intel": "live"},
+        )
+        self.assertFalse(response.json()["market"]["is_mock"])
 
     async def test_scheduled_endpoint_rejects_missing_signature(self):
         os.environ["INTEL_SCHEDULER_SECRET"] = "test-secret"

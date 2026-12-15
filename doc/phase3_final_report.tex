@@ -1,0 +1,76 @@
+\documentclass[10pt]{article}
+
+% 沿用课程报告模板的版式与字体（与阶段一、二报告一致）。
+\usepackage[a4paper,left=2.0cm,right=2.0cm,top=2.1cm,bottom=2.1cm]{geometry}
+\usepackage[UTF8,fontset=none]{ctex}
+\usepackage{fontspec}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\setmainfont{Palatino Linotype.ttf}[Path=report_assets/,AutoFakeBold=1.5]
+\setCJKmainfont{SimSun.ttf}[Path=report_assets/,AutoFakeBold=2]
+\setCJKfamilyfont{kai}{SimSun.ttf}[Path=report_assets/]
+\renewcommand{\emph}[1]{{\CJKfamily{kai}#1}}
+\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=black}
+\urlstyle{same}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}{4pt}{1pt}{\normalfont\normalsize\bfseries}}
+\makeatother
+
+\newcommand{\experiName}{A 股真实行情、量化特征与交互式 K 线看板}
+\newcommand{\supervisor}{李润楠}
+\newcommand{\name}{高林飞}
+\newcommand{\studentNum}{2026111778}
+\newcommand{\dateYear}{2026}
+\newcommand{\dateMonth}{12}
+\newcommand{\dateDay}{15}
+
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+  {\LARGE \bfseries 《\,多\,模\,态\,机\,器\,学\,习\,》\,实\,践\,报\,告}
+\end{center}
+\begin{center}
+  \emph{实践名称}\underline{\makebox[24em][c]{\experiName}}
+  \emph{指导教师}\underline{\makebox[7em][c]{\supervisor}}\\[5pt]
+  \emph{姓名}\underline{\makebox[5em][c]{\name}}
+  \emph{学号}\underline{\makebox[9em][c]{\studentNum}}
+  \emph{实践日期}\underline{\makebox[3em][c]{\dateYear}}\emph{年}%
+  \underline{\makebox[2em][c]{\dateMonth}}\emph{月}%
+  \underline{\makebox[2em][c]{\dateDay}}\emph{日}
+  \emph{成绩评定}\underline{\hspace{4em}}\\[3pt]
+  \rule{\textwidth}{0.2em}
+\end{center}
+\vspace{0.05em}
+\begin{center}
+  {\Large \bfseries 从真实行情到可核验的量化特征}\\[2pt]
+  {\small 基于 AkShare 多源数据与 ECharts 的交互式 A 股看板}
+\end{center}
+\vspace{-0.2em}
+\begin{center}
+\begin{minipage}{0.94\textwidth}\small
+\noindent\textbf{摘要}\quad
+针对前期系统行情为 Mock、无法支撑场内外融合的问题，本文接入 A 股真实报价、日/周/月 K 线、分时与资金流；后端计算 MA、BOLL、MACD、RSI 以及收益、波动、上涨占比、价格分位等特征，前端用 ECharts 绘制 K 线、成交量、副图、分时、缩放与异动标记。以贵州茅台（600519）实测，2026 年 12 月 14 日收盘 1539.80 元，1 年日 K 250 根、分时 242 点、5 日 5 分钟 K 240 根；35 项后端测试与浏览器交互验证通过。\par
+\noindent\textbf{关键词}\quad A 股；AkShare；技术指标；量化特征；ECharts
+\end{minipage}
+\end{center}
+\vspace{-0.1em}\noindent\rule{\textwidth}{0.2pt}
+
+\section{引言}
+阶段二完成了公告、新闻与搜索情报的采集、清洗和持久化，但盘面数据仍为 Mock，无法与文本按时间对齐。Step 3 的课堂材料强调先整理行情与交易日历，再从 OHLCV 提取收益、波动、上涨占比和价格范围；这些正是后续融合 KiT 预测与新闻情绪的基础。本阶段接入真实行情并构建可核验的量化看板，同时保留阶段二情报视图。
+
+\section{方法}
+系统采用 React/Vite + FastAPI，单端口同时服务静态页面与 API。\texttt{symbols.py} 统一 \texttt{600519}、\texttt{sh600519}、\texttt{600519.SH} 等写法并区分股票、指数与板块涨跌停；\texttt{market.py} 负责行情、K 线、分时、资金流、行业与搜索。实时报价优先腾讯财经，日/周/月 K 优先 AkShare 的腾讯历史接口，分钟线优先 AkShare 的新浪分钟接口，并保留东方财富等备用源；请求经过内存与磁盘缓存，失败时返回带 \texttt{is\_stale} 标记的最近快照，不生成 Mock 数据。
+
+后端在历史窗口计算 MA5/10/20/60、BOLL(20,2)、MACD(12,26,9) 与 RSI6/12/24；MACD 柱采用通达信口径 $2\times(\mathrm{DIF}-\mathrm{DEA})$，RSI 使用 Wilder 平滑，另计算量均线与量比。特征包括 1/5/20/60 日收益、20 日年化波动率、20 日上涨占比、近 20 日价格 q05--q95、60 日最大回撤和 5 日均换手。涨跌停按主板 10\%、创业板/科创板 20\%、北交所 30\%、ST 5\% 判断并检查收盘接近最高/最低价；异常放量阈值为前 5 根均量的 2 倍（分钟线 3 倍），另标记 $\ge 5\%$ 的大幅波动和 $\ge 3\%$ 的跳空。所有指标先在完整历史上计算、预热，再截取展示区间，接口明确不使用未来数据。资金流支持东方财富与新浪备用口径；指数与行业对比以起点归一化为 100。
+
+前端用 ECharts 绘制 K 线、成交量与 MACD/RSI 副图，支持周期切换、MA/BOLL、复权与缩放；侧栏展示指标信号、盘面特征、资金流、板块排名和可点击定位的异动列表，并保留阶段二情报视图。
+
+\section{实验}
+2026 年 12 月 14 日收盘后以贵州茅台（600519）实测：实时价 1539.80 元（-0.14\%），成交量 276.09 万股、成交额 42.63 亿元，涨跌停价 1696.20/1387.80 元；1 年日 K 返回 250 根（2025-12-03 至 2026-12-14），分时返回 242 个分钟点，5 日 5 分钟 K 返回 240 根；日线 MA20 为 1487.65，MACD DIF/DEA 为 33.82/32.10，RSI6 为 70.8；行业对比使用同花顺「白酒」指数。切换沪深300 后报价、K 线与对比正常，资金流区域提示「指数不提供个股资金流向」。11 项行情相关接口均返回 HTTP 200；35 项后端测试与前端构建通过；Puppeteer 验证了周期切换、MA/BOLL 开关、悬停提示、按名称搜索、指数切换、红绿配色、异动定位、阶段二情报视图和 390 px 移动端，控制台无错误。
+
+\section{结论}
+本阶段完成了真实 A 股行情从多源拉取、缓存、指标/特征计算到交互式 K 线看板的全链路，满足并超过日线/分时、K 线/成交量以及至少两个技术指标的底线；资金流、大盘/板块对比、异动标记和 ECharts 多副图均已实现，收益、波动、上涨占比与价格分位可作为后续场内外融合输入。公开源可能限流或变更，系统以多源回退与带标记缓存应对；新浪资金流为备用口径。交付：\href{https://github.com/Mumufei/pulse-stock}{项目仓库}；本地部署 \href{http://127.0.0.1:8000}{http://127.0.0.1:8000}。
+
+\end{document}

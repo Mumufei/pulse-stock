@@ -1,31 +1,43 @@
 const BASE = import.meta.env.VITE_API_BASE_URL || ''
 
-async function get(path) {
-  const response = await fetch(`${BASE}${path}`)
+async function request(path, options) {
+  let response
+  try {
+    response = await fetch(`${BASE}${path}`, options)
+  } catch {
+    throw new Error('无法连接后端服务，请确认服务已启动')
+  }
   if (!response.ok) {
-    const detail = await response.json().catch(() => ({}))
-    throw new Error(detail.detail || `请求失败 (${response.status})`)
+    const payload = await response.json().catch(() => ({}))
+    const detail = typeof payload.detail === 'string' ? payload.detail : `请求失败 (${response.status})`
+    throw new Error(detail)
   }
   return response.json()
 }
 
+const get = path => request(path)
+const query = params => new URLSearchParams(params).toString()
+
 export const api = {
   health: () => get('/api/v1/health'),
-  search: (q) => get(`/api/v1/stocks/search?q=${encodeURIComponent(q)}`),
-  quote: (symbol) => get(`/api/v1/stocks/${encodeURIComponent(symbol)}/quote`),
-  history: (symbol, range) => get(`/api/v1/stocks/${encodeURIComponent(symbol)}/history?range=${range}`),
-  intel: (query, { source = 'all', sort = 'time', limit = 50, offset = 0 } = {}) => get(`/api/v1/intel?query=${encodeURIComponent(query)}&source=${encodeURIComponent(source)}&sort=${sort}&limit=${limit}&offset=${offset}`),
+  search: q => get(`/api/v1/stocks/search?q=${encodeURIComponent(q || '')}`),
+  quote: symbol => get(`/api/v1/stocks/${encodeURIComponent(symbol)}/quote`),
+  kline: (symbol, period = 'day', range = '1Y', adjust = 'qfq') =>
+    get(`/api/v1/stocks/${encodeURIComponent(symbol)}/kline?${query({ period, range, adjust })}`),
+  intraday: symbol => get(`/api/v1/stocks/${encodeURIComponent(symbol)}/intraday`),
+  moneyflow: symbol => get(`/api/v1/stocks/${encodeURIComponent(symbol)}/moneyflow`),
+  comparison: (symbol, range = '6M') =>
+    get(`/api/v1/stocks/${encodeURIComponent(symbol)}/comparison?${query({ range })}`),
+  profile: symbol => get(`/api/v1/stocks/${encodeURIComponent(symbol)}/profile`),
+  marketOverview: () => get('/api/v1/market/overview'),
+  sectors: () => get('/api/v1/market/sectors'),
+  intel: (q, { source = 'all', sort = 'time', limit = 50, offset = 0 } = {}) =>
+    get(`/api/v1/intel?${query({ query: q, source, sort, limit, offset })}`),
   intelStatus: () => get('/api/v1/intel/status'),
-  fetchIntel: async (query, limit = 10, sources = ['cninfo', 'eastmoney_news', 'eastmoney_search']) => {
-    const response = await fetch(`${BASE}/api/v1/intel/fetch`, {
+  fetchIntel: (q, limit = 10, sources = ['cninfo', 'eastmoney_news', 'eastmoney_search']) =>
+    request('/api/v1/intel/fetch', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query, limit, sources }),
-    })
-    if (!response.ok) {
-      const detail = await response.json().catch(() => ({}))
-      throw new Error(detail.detail || `抓取失败 (${response.status})`)
-    }
-    return response.json()
-  },
+      body: JSON.stringify({ query: q, limit, sources }),
+    }),
 }
