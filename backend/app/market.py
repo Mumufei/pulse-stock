@@ -146,7 +146,7 @@ class _MarketCache:
         now = time.time()
         with self._lock:
             memory = self._memory.get(key)
-            if memory and memory[0] > now:
+            if memory and now - memory[0] <= ttl:
                 return {"value": memory[1], "stale": False}
         if not self._disk_ok:
             return None
@@ -160,13 +160,13 @@ class _MarketCache:
             return None
         value = payload.get("value")
         with self._lock:
-            self._memory[key] = (saved_at + ttl, value)
+            self._memory[key] = (saved_at, value)
         return {"value": value, "stale": now - saved_at > ttl}
 
     def set(self, key: str, value: Any) -> None:
         now = time.time()
         with self._lock:
-            self._memory[key] = (now + 3600, value)
+            self._memory[key] = (now, value)
         if not self._disk_ok:
             return
         path = self._path(key)

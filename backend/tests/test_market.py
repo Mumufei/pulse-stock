@@ -1,5 +1,6 @@
 import json
 import math
+import time
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -222,6 +223,29 @@ class ProviderParserTest(unittest.TestCase):
         self.assertEqual(market._normalize_adjust("RAW", normalize_symbol("600519")), "none")
         self.assertEqual(market._normalize_adjust("hfq", normalize_symbol("600519")), "hfq")
         self.assertEqual(market._normalize_adjust("qfq", normalize_symbol("SH000300")), "none")
+
+    def test_cache_ttl_is_respected_in_memory(self):
+        key = "unit-test-market-cache-ttl"
+        calls: list[int] = []
+
+        def loader():
+            calls.append(len(calls) + 1)
+            return {"value": calls[-1]}
+
+        first, stale_first = market._cached(key, 1, loader)
+        second, stale_second = market._cached(key, 1, loader)
+        self.assertEqual(first["value"], 1)
+        self.assertEqual(second["value"], 1)
+        self.assertEqual(len(calls), 1)
+        self.assertFalse(stale_first or stale_second)
+        # A shorter TTL must be evaluated against the stored fetch time.
+        time.sleep(0.02)
+        third, _ = market._cached(key, 0, loader)
+        time.sleep(0.02)
+        fourth, _ = market._cached(key, 0, loader)
+        self.assertEqual(third["value"], 2)
+        self.assertEqual(fourth["value"], 3)
+        self.assertEqual(len(calls), 3)
 
 
 class ComparisonTest(unittest.TestCase):
