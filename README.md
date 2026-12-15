@@ -2,6 +2,9 @@
 
 阶段三在阶段一、二的前后端分离看板上接入真实 A 股行情：实时报价、日/周/月 K 线、涨跌停与异常放量标记、资金流向、大盘与行业对比，以及可交互的 ECharts 金融图表。行情与技术指标不再使用 Mock 数据；阶段二的场外情报采集、清洗和持久化能力以独立视图保留。
 
+**公网看板（CloudBase CloudRun）**：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com>  
+**本机看板**：<http://127.0.0.1:8000>
+
 ## 作业要求对照
 
 | 作业要求 | 实现位置 | 当前验收证据 |
@@ -12,7 +15,7 @@
 | 至少叠加展示 2 个技术指标 | K 线主图 MA/BOLL；副图 MACD、RSI | 页面默认展示 MA + MACD + RSI，BOLL 可开关 |
 | 分时行情 | 腾讯 minute 接口 → `frontend/src/charts/IntradayChart.jsx` | `artifacts/phase3-intraday.png` |
 | 自由发挥：资金流/大盘板块/异动/图表库 | 资金流、指数与行业对比、板块排名、涨跌停/放量标记、ECharts 5 | 页面资金流/对比/异动/板块面板 |
-| 极简交付：代码 + 部署后看板 | 代码仓库本地提交 + 单端口运行服务 + 报告/截图/交付包 | 本地 <http://127.0.0.1:8000>；`artifacts/phase3-delivery.zip` |
+| 极简交付：代码 + 部署后看板 | 代码仓库本地提交并推送 GitHub + 本机单端口服务 + CloudBase CloudRun 公网部署 + 报告/截图/交付包 | 公网看板 <https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com>；本机 <http://127.0.0.1:8000>；`artifacts/phase3-delivery.zip` |
 
 ## 阶段三能力
 
@@ -110,7 +113,7 @@ cd ../frontend
 npm run build
 ```
 
-当前 38 项后端单元测试通过（指标、特征、涨跌停规则、行情解析、指数对比、市场阶段、阶段二情报）；前端生产构建通过。使用 Edge headless + Puppeteer 对页面做了交互验证：日 K/周 K/月 K/5 日/分时切换、MA/BOLL 开关、十字光标提示、搜索「宁德时代」、切换沪深300 指数、红绿配色切换、异动点击定位、阶段二情报视图、移动端 390px 宽度无横向溢出，浏览器控制台无错误。
+当前 38 项后端单元测试通过（指标、特征、涨跌停规则、行情解析、指数对比、市场阶段、缓存 TTL、阶段二情报）；前端生产构建通过。使用 Edge headless + Puppeteer 对页面做了交互验证：日 K/周 K/月 K/5 日/分时切换、MA/BOLL 开关、十字光标提示、搜索「宁德时代」、切换沪深300 指数、红绿配色切换、异动点击定位、阶段二情报视图、移动端 390px 宽度无横向溢出，浏览器控制台无错误。CloudBase 公网版本 `pulse-stock-010` 已用 600519 验证 `/quote`、`/kline`、`/intraday`、`/moneyflow`、`/comparison`、`/market/sectors` 等接口返回正常，`/api/v1/health` 的 `quotes/history` 均为 `live` 且 `is_mock=false`。
 
 ## 阶段二：A 股场外情报
 
@@ -124,16 +127,23 @@ GitHub Actions 工作流 `.github/workflows/intel-scheduled.yml` 每 10 分钟�
 
 ## 云部署
 
-项目保留腾讯云 CloudBase CloudRun 配置：根目录 `cloudbaserc.json` 指定环境与 `pulse-stock` 服务，`Dockerfile` 将 React/Vite 静态页面和 FastAPI API 打包到同一个容器，监听 9000 端口。阶段三更新了 Dockerfile 以复制 `market.py`、`indicators.py`、`symbols.py` 并创建缓存目录；在具备 CloudBase 凭证的环境执行一次 CloudBase/CloudRun 镜像更新即可沿用阶段二服务域名。
+项目使用腾讯云 CloudBase CloudRun 部署：根目录 `cloudbaserc.json` 指定环境 `boring-anaconda-d7f9lwb9dbc8bf41` 与 `pulse-stock` 服务，`Dockerfile` 将 React/Vite 静态页面和 FastAPI API 打包到同一个容器，监听 9000 端口。阶段三已完成一次源码部署，公网服务版本为 `pulse-stock-010`（2026-12-15），原有 CloudBase PostgreSQL 情报持久化、`INTEL_SCHEDULER_SECRET`、watchlist 等环境变量保持不变；部署后 `/api/v1/health` 返回 `quotes/history/intel=live`，阶段三前端静态资源 `index-D80QOFkV.js` 已上线。后续更新可在具备 CloudBase 登录态的环境执行：
+
+```bash
+cloudbase cloudrun deploy --env-id boring-anaconda-d7f9lwb9dbc8bf41 \
+  --service-name pulse-stock --source . --port 9000 --force --yes --wait
+```
 
 `backend/render.yaml` 与 `frontend/vercel.json` 仍保留为备选托管平台配置。
 
 ## 交付状态
 
-- 本地访问：<http://127.0.0.1:8000>（运行服务时可用）
-- 本地 API 文档：<http://127.0.0.1:8000/docs>
+- **公网看板**：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com>（阶段三，CloudRun 版本 `pulse-stock-010`）
+- **公网 API 文档**：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com/docs>
+- 本机访问：<http://127.0.0.1:8000>（运行服务时可用）
+- 本机 API 文档：<http://127.0.0.1:8000/docs>
 - GitHub 仓库：[Mumufei/pulse-stock](https://github.com/Mumufei/pulse-stock)
-- 阶段二 CloudBase 线上地址：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com>
+- 阶段三公网部署截图：[`artifacts/phase3-remote.png`](artifacts/phase3-remote.png)
 - 阶段三交互式看板截图：[`artifacts/phase3-dashboard.png`](artifacts/phase3-dashboard.png)、[`artifacts/phase3-tooltip.png`](artifacts/phase3-tooltip.png)、[`artifacts/phase3-intraday.png`](artifacts/phase3-intraday.png)、[`artifacts/phase3-index.png`](artifacts/phase3-index.png)、[`artifacts/phase3-intel.png`](artifacts/phase3-intel.png)、[`artifacts/phase3-mobile.png`](artifacts/phase3-mobile.png)
 - 阶段三一页报告：[`doc/phase3_final_report.pdf`](doc/phase3_final_report.pdf)，XeLaTeX/Tectonic 源文件为 [`doc/phase3_final_report.tex`](doc/phase3_final_report.tex)；课程字体资源位于 `doc/report_assets/`
 - 阶段二报告与证据包：[`doc/phase2_final_report.pdf`](doc/phase2_final_report.pdf)、[`artifacts/phase2-delivery.zip`](artifacts/phase2-delivery.zip)
