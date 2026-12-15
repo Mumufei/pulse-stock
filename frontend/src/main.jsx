@@ -5,7 +5,6 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   BarChart3,
-  Clock,
   Info,
   LineChart,
   Newspaper,
@@ -16,7 +15,7 @@ import {
   WifiOff,
 } from 'lucide-react'
 import { api } from './api'
-import { fmtAmount, fmtDateTime, fmtPct, fmtPrice, fmtRatio, fmtVolume, isNum } from './format'
+import { fmtDateTime, fmtPct, fmtPrice, fmtVolume, isNum } from './format'
 import PriceChart from './charts/PriceChart'
 import IntradayChart from './charts/IntradayChart'
 import MoneyFlowChart from './charts/MoneyFlowChart'
@@ -29,7 +28,6 @@ import {
   QuoteMetrics,
   SectorPanel,
   TechnicalPanel,
-  MarketMetric,
 } from './components/Panels'
 import './style.css'
 

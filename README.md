@@ -2,6 +2,18 @@
 
 阶段三在阶段一、二的前后端分离看板上接入真实 A 股行情：实时报价、日/周/月 K 线、涨跌停与异常放量标记、资金流向、大盘与行业对比，以及可交互的 ECharts 金融图表。行情与技术指标不再使用 Mock 数据；阶段二的场外情报采集、清洗和持久化能力以独立视图保留。
 
+## 作业要求对照
+
+| 作业要求 | 实现位置 | 当前验收证据 |
+| --- | --- | --- |
+| 接入 A 股真实历史/实时行情 | `backend/app/market.py`：腾讯实时报价、AkShare 日/周/月与分钟 K、腾讯/新浪/东方财富备用源 | 600519 实测：1 年日 K 250 根、分时 242 点、5 日 5 分钟 K 240 根 |
+| 后端完成基础量化特征 | `backend/app/indicators.py` + `/kline` 的 `features` / `indicators` | MA、BOLL、MACD、RSI、收益、波动、上涨占比、q05–q95 分位等 |
+| 前端渲染规范 K 线与成交量 | `frontend/src/charts/PriceChart.jsx`，ECharts 蜡烛图 + 成交量 + 十字光标 + 缩放 | `artifacts/phase3-dashboard.png`、`artifacts/phase3-tooltip.png` |
+| 至少叠加展示 2 个技术指标 | K 线主图 MA/BOLL；副图 MACD、RSI | 页面默认展示 MA + MACD + RSI，BOLL 可开关 |
+| 分时行情 | 腾讯 minute 接口 → `frontend/src/charts/IntradayChart.jsx` | `artifacts/phase3-intraday.png` |
+| 自由发挥：资金流/大盘板块/异动/图表库 | 资金流、指数与行业对比、板块排名、涨跌停/放量标记、ECharts 5 | 页面资金流/对比/异动/板块面板 |
+| 极简交付：代码 + 部署后看板 | 代码仓库本地提交 + 单端口运行服务 + 报告/截图/交付包 | 本地 <http://127.0.0.1:8000>；`artifacts/phase3-delivery.zip` |
+
 ## 阶段三能力
 
 - **真实行情**：实时报价来自腾讯财经，历史 K 线由 AkShare 接入腾讯/新浪数据，并提供东方财富等备用源；接口返回 `source`、`is_stale` 和真实 `is_mock=false`。
@@ -98,7 +110,7 @@ cd ../frontend
 npm run build
 ```
 
-当前 35 项后端单元测试通过（指标、特征、涨跌停规则、行情解析、指数对比、市场阶段、阶段二情报）；前端生产构建通过。使用 Edge headless + Puppeteer 对页面做了交互验证：日 K/周 K/月 K/5 日/分时切换、MA/BOLL 开关、十字光标提示、搜索「宁德时代」、切换沪深300 指数、红绿配色切换、异动点击定位、阶段二情报视图、移动端 390px 宽度无横向溢出，浏览器控制台无错误。
+当前 37 项后端单元测试通过（指标、特征、涨跌停规则、行情解析、指数对比、市场阶段、阶段二情报）；前端生产构建通过。使用 Edge headless + Puppeteer 对页面做了交互验证：日 K/周 K/月 K/5 日/分时切换、MA/BOLL 开关、十字光标提示、搜索「宁德时代」、切换沪深300 指数、红绿配色切换、异动点击定位、阶段二情报视图、移动端 390px 宽度无横向溢出，浏览器控制台无错误。
 
 ## 阶段二：A 股场外情报
 
@@ -122,7 +134,7 @@ GitHub Actions 工作流 `.github/workflows/intel-scheduled.yml` 每 10 分钟�
 - 本地 API 文档：<http://127.0.0.1:8000/docs>
 - GitHub 仓库：[Mumufei/pulse-stock](https://github.com/Mumufei/pulse-stock)
 - 阶段二 CloudBase 线上地址：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com>
-- 阶段三交互式看板截图：[`artifacts/phase3-dashboard.png`](artifacts/phase3-dashboard.png)、[`artifacts/phase3-intraday.png`](artifacts/phase3-intraday.png)、[`artifacts/phase3-index.png`](artifacts/phase3-index.png)、[`artifacts/phase3-intel.png`](artifacts/phase3-intel.png)、[`artifacts/phase3-mobile.png`](artifacts/phase3-mobile.png)
+- 阶段三交互式看板截图：[`artifacts/phase3-dashboard.png`](artifacts/phase3-dashboard.png)、[`artifacts/phase3-tooltip.png`](artifacts/phase3-tooltip.png)、[`artifacts/phase3-intraday.png`](artifacts/phase3-intraday.png)、[`artifacts/phase3-index.png`](artifacts/phase3-index.png)、[`artifacts/phase3-intel.png`](artifacts/phase3-intel.png)、[`artifacts/phase3-mobile.png`](artifacts/phase3-mobile.png)
 - 阶段三一页报告：[`doc/phase3_final_report.pdf`](doc/phase3_final_report.pdf)，XeLaTeX/Tectonic 源文件为 [`doc/phase3_final_report.tex`](doc/phase3_final_report.tex)；课程字体资源位于 `doc/report_assets/`
 - 阶段二报告与证据包：[`doc/phase2_final_report.pdf`](doc/phase2_final_report.pdf)、[`artifacts/phase2-delivery.zip`](artifacts/phase2-delivery.zip)
 - GitHub Actions 十分钟任务：[运行记录](https://github.com/Mumufei/pulse-stock/actions/runs/48059139982)

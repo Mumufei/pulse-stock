@@ -11,7 +11,6 @@ import {
   Globe2,
   Layers,
   MapPin,
-  TrendingUp,
 } from 'lucide-react'
 import { fmtAmount, fmtCap, fmtMoney, fmtNum, fmtPct, fmtPrice, fmtRatio, fmtVolume, isNum, toneClass } from '../format'
 

@@ -204,6 +204,25 @@ class ProviderParserTest(unittest.TestCase):
         self.assertEqual(values[2], 120.0)
         self.assertEqual(values[3], 80.0)
 
+    def test_invalid_query_parameters_raise_value_error(self):
+        inst = normalize_symbol("600519")
+        with self.assertRaises(ValueError):
+            market.fetch_kline(inst, period="year")
+        with self.assertRaises(ValueError):
+            market.fetch_kline(inst, period="day", range_key="10Y")
+        with self.assertRaises(ValueError):
+            market.fetch_kline(inst, period="day", range_key="1Y", adjust="bad")
+        with self.assertRaises(ValueError):
+            market.fetch_kline(inst, period="5m", range_key="1M")
+        with self.assertRaises(ValueError):
+            market.fetch_comparison(inst, "10Y")
+
+    def test_adjust_normalization(self):
+        self.assertEqual(market._normalize_adjust("", normalize_symbol("600519")), "qfq")
+        self.assertEqual(market._normalize_adjust("RAW", normalize_symbol("600519")), "none")
+        self.assertEqual(market._normalize_adjust("hfq", normalize_symbol("600519")), "hfq")
+        self.assertEqual(market._normalize_adjust("qfq", normalize_symbol("SH000300")), "none")
+
 
 class ComparisonTest(unittest.TestCase):
     def test_index_comparison_uses_other_index_as_benchmark(self):

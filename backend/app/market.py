@@ -292,7 +292,7 @@ def _normalize_adjust(adjust: str | None, instrument: Instrument) -> str:
     if value in {"", "none", "no", "raw"}:
         value = "none"
     if value not in {"qfq", "hfq", "none"}:
-        raise MarketDataError("复权方式仅支持 qfq / hfq / none")
+        raise ValueError("复权方式仅支持 qfq / hfq / none")
     if instrument.is_index:
         return "none"
     return value
@@ -851,19 +851,31 @@ def _fetch_em_quotes(instruments: list[Instrument]) -> dict[str, dict[str, Any]]
 
 
 def _load_quote(inst: Instrument) -> dict[str, Any]:
+    tencent_error: Exception | None = None
+    em_error: Exception | None = None
+    tencent_empty = False
+    em_empty = False
     try:
         results = _fetch_tencent_quotes([inst])
         if inst.symbol in results:
             return results[inst.symbol]
-        raise MarketDataError("腾讯行情未返回该代码")
-    except Exception as tencent_error:  # noqa: BLE001
-        try:
-            results = _fetch_em_quotes([inst])
-            if inst.symbol in results:
-                return results[inst.symbol]
-            raise MarketDataError("东方财富行情未返回该代码")
-        except Exception as em_error:  # noqa: BLE001
-            raise MarketDataError(f"实时行情暂不可用（腾讯: {type(tencent_error).__name__}；东方财富: {type(em_error).__name__}）")
+        tencent_empty = True
+    except Exception as exc:  # noqa: BLE001
+        tencent_error = exc
+    try:
+        results = _fetch_em_quotes([inst])
+        if inst.symbol in results:
+            return results[inst.symbol]
+        em_empty = True
+    except Exception as exc:  # noqa: BLE001
+        em_error = exc
+    if tencent_empty and em_empty:
+        raise ValueError("未找到该证券代码，或该证券当前暂无行情数据")
+    raise MarketDataError(
+        "实时行情暂不可用（"
+        f"腾讯: {type(tencent_error).__name__ if tencent_error else '空'}；"
+        f"东方财富: {type(em_error).__name__ if em_error else '空'}）"
+    )
 
 
 def fetch_quote(inst: Instrument) -> dict[str, Any]:
@@ -1147,8 +1159,14 @@ def fetch_kline(
     adjust: str | None = "qfq",
 ) -> dict[str, Any]:
     period = (period or "day").lower()
+    range_key = (range_key or "").upper()
     if period not in KLINE_PERIODS:
-        raise MarketDataError("K 线周期仅支持 day / week / month / 1m / 5m / 15m / 30m / 60m")
+        raise ValueError("K 线周期仅支持 day / week / month / 1m / 5m / 15m / 30m / 60m")
+    if period in {"day", "week", "month"}:
+        if range_key not in RANGE_BARS[period]:
+            raise ValueError("时间范围仅支持 1M / 3M / 6M / 1Y / 2Y / 5Y")
+    elif range_key not in {"1D", "5D"}:
+        raise ValueError("分钟 K 线范围仅支持 1D / 5D")
     adjust_value = _normalize_adjust(adjust, inst)
 
     try:
@@ -1160,8 +1178,6 @@ def fetch_kline(
         quote_stale = False
 
     if period in {"day", "week", "month"}:
-        if range_key not in RANGE_BARS[period]:
-            raise MarketDataError("时间范围仅支持 1M / 3M / 6M / 1Y / 2Y / 5Y")
         frame, cache, stale = _daily_frame(inst, adjust_value)
         full = frame
         if period != "day":
@@ -1174,8 +1190,6 @@ def fetch_kline(
         bars_per_year = {"day": 250, "week": 52, "month": 12}[period]
         source = cache.get("source")
     else:
-        if range_key not in {"1D", "5D"}:
-            raise MarketDataError("分钟 K 线范围仅支持 1D / 5D")
         ak_period = MINUTE_PERIODS[period]
         frame, cache, stale = _minute_frame(inst, ak_period)
         full = compute_indicators(frame)
@@ -1847,8 +1861,9 @@ def _align_series(dates: list[str], frame: pd.DataFrame) -> list[float | None]:
 
 
 def fetch_comparison(inst: Instrument, range_key: str = "6M") -> dict[str, Any]:
+    range_key = (range_key or "6M").upper()
     if range_key not in COMPARE_BARS:
-        raise MarketDataError("对比区间仅支持 1M / 3M / 6M / 1Y / 2Y")
+        raise ValueError("对比区间仅支持 1M / 3M / 6M / 1Y / 2Y")
     adjust = "none" if inst.is_index else "qfq"
     stock_frame, stock_cache, stock_stale = _daily_frame(inst, adjust)
     count = COMPARE_BARS[range_key]

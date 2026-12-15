@@ -79,7 +79,7 @@ export default function PriceChart({ data, redUp, focusTime }) {
       anomalyByTime.get(item.time).push(item.label)
     }
     const markers = pickMarkers(data.anomalies || [], points)
-    const initialStart = points.length > 320 ? Math.max(0, 100 - (260 / points.length) * 100) : 0
+    const initialStart = 0
     const rightAxis = {
       type: 'value',
       scale: true,
