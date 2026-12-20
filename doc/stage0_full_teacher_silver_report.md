@@ -1,4 +1,4 @@
-# 阶段 0 全量数据、Qwen2.5-14B 教师评估与 3,000 条银标
+# 阶段 0 全量数据、Qwen2.5-14B 教师评估与 3,000 条银标（最终版）
 
 > 日期：2026-12-20｜执行范围：**300 只股票全量数据 → Qwen 教师评估 → 银标生成**
 > 尚未做 LoRA 训练，尚未替换线上规则版，尚未部署。
@@ -49,23 +49,23 @@
 - 选择策略：300 只股票各最多 10 条，最多 2 条巨潮公告，其余新闻；排除既有 107 条评估样本的 `content_hash`。
 - 已选输入：**3,000 条**（东方财富新闻 2,421 + 巨潮公告 579；300 只股票）。
 - 教师：Qwen2.5-14B-Instruct 4-bit，teacher-v3；GPU3。
-- 生成结果：**2,998 条有效银标 / 2 条错误**（错误原因均为 `missing:half_life_hours`，输入为市场行情类短讯）。
-- 银标与规则版对比（2,998 条）：
-  - 证据合法率 **85.49%**；无 JSON 截断修复
-  - 事件一致率 **68.01%**
-  - 极性符号一致率 **64.98%**
-  - Pearson 0.6059 / Spearman 0.5824 / MAE 0.3794
-- 事件分布：OTHER 1,514、EARNINGS 409、SHAREHOLDER 314、RESEARCH_RATING 189、DIVIDEND_BUYBACK 187、FINANCING 183、CAPEX_CAPACITY 74、POLICY_INDUSTRY 63、ORDER_CONTRACT 35、REGULATION_RISK 30。
+- 生成结果：**3,000 条银标**（3,000 条输入全部有标签）。其中 2 条教师输出缺少 `half_life_hours`，用规则 `rule-v1` 的对应字段补齐并标记 `repaired=true`；其余 2,998 条为教师直接输出。**没有缺失标签**。
+- 银标与规则版对比（3,000 条）：
+  - 证据合法率 **85.50%**；JSON 截断修复 0 条（另有 2 条字段级补齐）
+  - 事件一致率 **68.00%**
+  - 极性符号一致率 **64.97%**
+  - Pearson 0.6062 / Spearman 0.5830 / MAE 0.3795
+- 事件分布：OTHER 1,516、EARNINGS 409、SHAREHOLDER 314、RESEARCH_RATING 189、DIVIDEND_BUYBACK 187、FINANCING 183、CAPEX_CAPACITY 74、POLICY_INDUSTRY 63、ORDER_CONTRACT 35、REGULATION_RISK 30。
 - LoRA 用时间序切分（80/10/10，按 `published_at` 排序）：
-  - train **2,398**（2026-01-05 → 2026-11-07）
+  - train **2,400**（2026-01-05 → 2026-11-07）
   - valid **300**（2026-11-07 → 2026-11-30）
-  - test **300**（2026-11-30 → 2026-12-18）
+  - test **300**（2026-12-01 → 2026-12-18）
 - 文件（服务器）：`/cold_disk/gaolinfei/pulse-stock/data/stage1/qwen14b/silver/`
   - `silver_input.jsonl`（3,000 条输入）
-  - `out/model_quant.jsonl`（2,998 条教师银标；`prompt_version=teacher-v3`）
-  - `out/model_quant_errors.jsonl`（2 条错误）
-  - `silver_dataset.jsonl`（输入 + 标签 + split；2,998 条）
-  - `silver_split_summary.json`、`out/eval_summary.json`、`out/spotcheck_50.csv`
+  - `out/model_quant.jsonl`（3,000 条银标；`prompt_version=teacher-v3`）
+  - `out/model_quant_errors.jsonl`（教师原始 2 条错误，已由字段级补齐）
+  - `silver_dataset.jsonl`（输入 + 标签 + split；3,000 条）
+  - `silver_split_summary.json`、`silver_completion_summary.json`、`out/eval_summary.json`、`out/spotcheck_50.csv`
 - 本机副本：`output/stage1_silver/`（含输入、银标、切分摘要与抽检表）。
 - **银标是 LLM 生成标签，不是人工金标；不用于宣称人工准确率**。当前尚未开始 LoRA 训练。
 
