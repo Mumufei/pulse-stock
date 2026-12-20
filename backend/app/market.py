@@ -58,6 +58,10 @@ RANGE_BARS = {
     "week": {"1M": 4, "3M": 13, "6M": 26, "1Y": 52, "2Y": 104, "5Y": 260},
     "month": {"1M": 1, "3M": 3, "6M": 6, "1Y": 12, "2Y": 24, "5Y": 60},
 }
+# Extra minute ranges are mainly used by the stage-4 analysis (30m MA60 needs
+# more than the 5 trading days required by the stage-3 chart).
+MINUTE_RANGE_DAYS = {"1D": 1, "5D": 5}
+EXTENDED_MINUTE_RANGE_DAYS = {"30m": {"1M": 22, "3M": 66, "6M": 130}}
 COMPARE_BARS = {"1M": 22, "3M": 66, "6M": 130, "1Y": 250, "2Y": 500}
 OVERVIEW_INDICES = ["SH000001", "SZ399001", "SZ399006", "SH000300"]
 POPULAR = [
@@ -1165,8 +1169,8 @@ def fetch_kline(
     if period in {"day", "week", "month"}:
         if range_key not in RANGE_BARS[period]:
             raise ValueError("时间范围仅支持 1M / 3M / 6M / 1Y / 2Y / 5Y")
-    elif range_key not in {"1D", "5D"}:
-        raise ValueError("分钟 K 线范围仅支持 1D / 5D")
+    elif range_key not in MINUTE_RANGE_DAYS and not (period == "30m" and range_key in EXTENDED_MINUTE_RANGE_DAYS["30m"]):
+        raise ValueError("分钟 K 线范围仅支持 1D / 5D（30m 另支持 1M / 3M / 6M）")
     adjust_value = _normalize_adjust(adjust, inst)
 
     try:
@@ -1193,7 +1197,7 @@ def fetch_kline(
         ak_period = MINUTE_PERIODS[period]
         frame, cache, stale = _minute_frame(inst, ak_period)
         full = compute_indicators(frame)
-        days = 1 if range_key == "1D" else 5
+        days = MINUTE_RANGE_DAYS.get(range_key) or EXTENDED_MINUTE_RANGE_DAYS.get(period, {}).get(range_key)
         dates = sorted(full["time"].str[:10].unique())[-days:]
         display = full[full["time"].str[:10].isin(dates)].reset_index(drop=True)
         if display.empty:

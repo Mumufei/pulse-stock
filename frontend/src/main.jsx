@@ -10,6 +10,7 @@ import {
   Newspaper,
   RefreshCw,
   Search,
+  Sparkles,
   TrendingUp,
   Wifi,
   WifiOff,
@@ -21,6 +22,7 @@ import IntradayChart from './charts/IntradayChart'
 import MoneyFlowChart from './charts/MoneyFlowChart'
 import CompareChart from './charts/CompareChart'
 import IntelPanel from './components/IntelPanel'
+import AnalysisPanel from './components/AnalysisPanel'
 import {
   AnomalyPanel,
   FeaturePanel,
@@ -143,7 +145,7 @@ function App() {
       setSuggestions([])
       setSearchFocused(false)
       setFocusTime(null)
-      setView('market')
+      setView(current => (current === 'analysis' ? 'analysis' : 'market'))
       return true
     } catch (error) {
       if (requestId === quoteRequestRef.current) setQuoteError(error.message || '行情服务暂时不可用')
@@ -400,6 +402,9 @@ function App() {
           <button className={view === 'intel' ? 'active' : ''} onClick={() => setView('intel')}>
             <Newspaper size={15} /> 场外情报
           </button>
+          <button className={view === 'analysis' ? 'active' : ''} onClick={() => setView('analysis')}>
+            <Sparkles size={15} /> 综合研判
+          </button>
         </nav>
         <div className="search-area">
           <form className="search-box" onSubmit={submitSearch}>
@@ -447,6 +452,8 @@ function App() {
 
       {view === 'intel' ? (
         <IntelPanel />
+      ) : view === 'analysis' ? (
+        <AnalysisPanel symbol={symbol} />
       ) : (
         <>
           {quoteError && (

@@ -40,4 +40,14 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: q, limit, sources }),
     }),
+  analysis: (symbol, { anchor = '', windowHours = 48 } = {}) => {
+    const params = { window_hours: windowHours }
+    if (anchor) params.anchor = anchor
+    return get(`/api/v1/stocks/${encodeURIComponent(symbol)}/analysis?${query(params)}`)
+  },
+  refreshAnalysis: (symbol, { anchor = '', windowHours = 48, limit = 10 } = {}) => {
+    const params = { window_hours: windowHours, limit }
+    if (anchor) params.anchor = anchor
+    return request(`/api/v1/stocks/${encodeURIComponent(symbol)}/analysis/refresh?${query(params)}`, { method: 'POST' })
+  },
 }

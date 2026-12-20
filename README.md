@@ -1,6 +1,6 @@
 # A 股多源行情与场外情报系统（Pulse）
 
-阶段三在阶段一、二的前后端分离看板上接入真实 A 股行情：实时报价、日/周/月 K 线、涨跌停与异常放量标记、资金流向、大盘与行业对比，以及可交互的 ECharts 金融图表。行情与技术指标不再使用 Mock 数据；阶段二的场外情报采集、清洗和持久化能力以独立视图保留。
+阶段一至三完成了真实行情与场外情报两条数据管道；阶段四以 **30 分钟 K 线、交易日 11:30** 为决策锚点（anchor），对场外情报做保守的时间对齐与规则版文本量化，再与同期盘面特征结合，自动生成带证据链的《场内外综合分析》、未校准综合情绪指数 CSI 与“综合研判”前端视图。行情与技术指标不再使用 Mock 数据；阶段二情报采集、清洗和持久化能力以独立视图保留。
 
 **公网看板（CloudBase CloudRun）**：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com>  
 **本机看板**：<http://127.0.0.1:8000>
@@ -30,6 +30,17 @@
 - **阶段二保留**：巨潮公告、东方财富新闻与搜索发现、原文/清洗文对照、双键去重、CloudBase PostgreSQL 与 GitHub Actions 定时任务逻辑不变。
 
 Step 3 PPT 对「行情/交易日历整理」和「收益、波动、上涨占比、价格范围」的要求，已落到 `features` 返回结构与侧栏「盘面量化特征」中；所有指标只使用截至当前 K 线的历史窗口，并显式标注不使用未来数据，为后续与场外文本按时间对齐、训练或融合预测保留数据基础。
+
+## 阶段四能力（时间对齐、文本量化与综合研判）
+
+- **决策锚点**：默认取最近交易日的 **11:30**（Asia/Shanghai）；30 分钟 K 线只取 `bar_close <= anchor` 的已收盘 bar，锚点为 11:30 时当天日线尚未收盘、不纳入。K 线频率与窗口可通过 API 参数传入。
+- **时间对齐（`backend/app/aligner.py`）**：把 `published_at` 换算成保守的 `available_at`：盘中按发布时刻；盘前归 09:30；午间（11:30–13:00）归 13:00；15:00 后、周末与节假日归下一交易日 09:30；仅日期或巨潮公告按下一交易日 09:30（T+1）。窗口默认 48 小时，权重按半衰期指数衰减；聚合前按相关性阈值 0.45 过滤并做跨源标题去重。`build_analysis` 对“published / available / K 线收盘 ≤ anchor”做 fail-closed 断言，失败即拒绝生成报告。
+- **文本量化（`backend/app/sentiment.py`，规则版 `rule-v1`）**：每条情报输出事件类型、极性 `polarity_score ∈ [-1,1]`、影响强度、置信度、半衰期、原文证据片段与匹配词；事件类型包括业绩、订单合同、产能项目、融资、股东行为、分红回购、监管风险、政策行业、研报评级、其他。词表、否定过滤、事件规则与版本号全部固定，可复现。
+- **窗口聚合**：`S_ext`（加权平均极性）、`I_ext`（加权平均影响）、`D_ext`（加权极性标准差），并输出有效条数、利多/利空/中性计数、来源与事件分布、按权重排序的证据链。
+- **融合与报告（`backend/app/analysis.py`）**：保底路线未接入 KiT/LLM。盘面状态代理 `Z_in = 1.5 × μ_ret/(σ_vol+0.001) + 2.0 × (P_up−0.5)`（近 20 个交易日日线对数收益）；`Z_ext = 0.8 × S_ext × I_ext/(1+D_ext)`；`CSI = 100 × sigmoid(Z_in+Z_ext)`。页面与报告都标注 **CSI 未校准、不是上涨概率**；系统自动生成包含时间边界、量化指标、证据表、盘面、公式代入与限制说明的 Markdown 报告。
+- **特征快照**：API 返回 `meta / assertions / market / text / fusion / report_md` 六部分，`snapshot_hash` 由锚点、行情末根 bar、纳入情报与版本号计算，便于复现；量化与对齐结果不写新表，原始 `stock_intel` 服务端持久化不变。
+- **验证快照（贵州茅台 600519，2026-12-18 11:30，48 小时）**：30 条库存情报 → 时间可用 6 条（晚于锚点 10 条、早于窗口 14 条）→ 相关性过滤剔除 2 条、跨源去重 0 条 → 最终 4 条；`S_ext=0.7135`、`I_ext=0.5248`、`D_ext=0.5742`，`Z_in=0.3893`、`Z_ext=0.1903`、`CSI=64.1`，结论“偏多”；三项时间断言全部通过。报告见 `doc/phase4_analysis_600519.md`，截图见 `artifacts/phase4-analysis.png`。
+- **30 分钟历史**：为计算 30m MA60/MA20 等指标，`/kline` 的 30m 周期额外支持 `1M/3M/6M` 范围（其他分钟周期仍为 1D/5D）。
 
 ## 本地部署（单端口）
 
@@ -64,7 +75,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 | GET | `/api/v1/health` | 数据源状态；`quotes/history` 均为 `live`，`is_mock=false` |
 | GET | `/api/v1/stocks/search?q=宁德` | A 股/指数搜索（东方财富 suggest，静态兜底） |
 | GET | `/api/v1/stocks/{symbol}/quote` | 实时报价；成交量单位股、成交额单位元、市值单位亿元 |
-| GET | `/api/v1/stocks/{symbol}/kline?period=day&range=1Y&adjust=qfq` | K 线 + 指标 + 特征 + 异动；`period` 支持 `day/week/month/1m/5m/15m/30m/60m`，`range` 支持 `1M/3M/6M/1Y/2Y/5Y`（分钟线为 `1D/5D`），`adjust` 支持 `qfq/none/hfq` |
+| GET | `/api/v1/stocks/{symbol}/kline?period=day&range=1Y&adjust=qfq` | K 线 + 指标 + 特征 + 异动；`period` 支持 `day/week/month/1m/5m/15m/30m/60m`，`range` 支持 `1M/3M/6M/1Y/2Y/5Y`（分钟线为 `1D/5D`，30m 另支持 `1M/3M/6M`），`adjust` 支持 `qfq/none/hfq` |
 | GET | `/api/v1/stocks/{symbol}/intraday` | 当日 1 分钟分时（价格、均价、分钟成交量/额、涨跌幅） |
 | GET | `/api/v1/stocks/{symbol}/moneyflow` | 个股资金流（主力/超大/大/中/小单）与 5/10/20 日汇总 |
 | GET | `/api/v1/stocks/{symbol}/comparison?range=6M` | 个股与指数、所属行业指数归一化对比（起点=100） |
@@ -74,6 +85,8 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 | GET | `/api/v1/stocks/{symbol}/history?range=1M` | 阶段一/二旧接口兼容别名，映射到 `/kline` |
 | POST | `/api/v1/intel/fetch` | 抓取公告/新闻/搜索并按双键幂等写入 |
 | GET | `/api/v1/intel?query=600519` | 读取已保存原文与清洗稿，支持来源过滤和排序 |
+| GET | `/api/v1/stocks/{symbol}/analysis?anchor=2026-12-18%2011:30&window_hours=48` | 阶段四综合研判：时间对齐、文本量化、盘面特征、融合结果与自动报告（默认锚点 = 最近交易日 11:30） |
+| POST | `/api/v1/stocks/{symbol}/analysis/refresh?anchor=...&window_hours=48&limit=10` | 先抓取并幂等写入最新情报，再生成同一份阶段四研判 |
 
 代码支持 `600519`、`sh600519`、`600519.SH`、`SH000300`、`SZ399001` 等写法；`000001` 默认按平安银行（深市股票）处理，上证指数请写 `SH000001`。
 
@@ -113,7 +126,7 @@ cd ../frontend
 npm run build
 ```
 
-当前 38 项后端单元测试通过（指标、特征、涨跌停规则、行情解析、指数对比、市场阶段、缓存 TTL、阶段二情报）；前端生产构建通过。使用 Edge headless + Puppeteer 对页面做了交互验证：日 K/周 K/月 K/5 日/分时切换、MA/BOLL 开关、十字光标提示、搜索「宁德时代」、切换沪深300 指数、红绿配色切换、异动点击定位、阶段二情报视图、移动端 390px 宽度无横向溢出，浏览器控制台无错误。CloudBase 公网版本 `pulse-stock-010` 已用 600519 验证 `/quote`、`/kline`、`/intraday`、`/moneyflow`、`/comparison`、`/market/sectors` 等接口返回正常，`/api/v1/health` 的 `quotes/history` 均为 `live` 且 `is_mock=false`。
+当前 **51 项**后端单元测试通过（38 项既有 + 13 项阶段四：时段/午间/周末/公告 T+1 规则、门禁分类、去重与加权聚合、规则版情感/事件、融合与报告）；前端生产构建通过。阶段三使用 Edge headless + Puppeteer 对页面做了交互验证：日 K/周 K/月 K/5 日/分时切换、MA/BOLL 开关、十字光标提示、搜索「宁德时代」、切换沪深300 指数、红绿配色切换、异动点击定位、阶段二情报视图、移动端 390px 宽度无横向溢出，浏览器控制台无错误。阶段四用同一方式验证了“综合研判”视图（标题、CSI、时间断言、证据链），控制台无错误。CloudBase 公网版本 `pulse-stock-010` 已用 600519 验证 `/quote`、`/kline`、`/intraday`、`/moneyflow`、`/comparison`、`/market/sectors` 等接口返回正常，`/api/v1/health` 的 `quotes/history` 均为 `live` 且 `is_mock=false`。
 
 ## 阶段二：A 股场外情报
 
@@ -123,11 +136,11 @@ npm run build
 
 本地默认 SQLite 位于 `backend/data/stock_intel.db`，可用 `STOCK_INTEL_DB_PATH` 改路径。CloudRun 使用 CloudBase PG 持久化，迁移文件位于 `cloudbase/migrations/`；稳定来源指纹 `content_hash` 和按清洗文本计算的 `text_hash` 共同幂等去重。容器本地磁盘不作为持久数据存储。PG 服务密钥仅通过 CloudRun 环境变量 `CLOUDBASE_APIKEY` 注入。Tavily 搜索为可选源，需后端配置 `TAVILY_API_KEY`；当前实时搜索由东方财富 API 提供。
 
-GitHub Actions 工作流 `.github/workflows/intel-scheduled.yml` 每 10 分钟以 HMAC 签名请求 CloudRun；CloudRun watchlist 为 600519，三个来源均启用。页面 `/api/v1/intel/status` 显示启用状态与最近运行结果。阶段二线上验收与截图保存在 `artifacts/phase2-600519-*.png`。
+GitHub Actions 工作流 `.github/workflows/intel-scheduled.yml` 每 10 分钟以 HMAC 签名请求 CloudRun；CloudRun watchlist 为 600519，三个来源均启用。页面 `/api/v1/intel/status` 显示启用状态与最近运行结果。阶段二线上验收与截图保存在 `artifacts/phase2-600519-*.png`。2026-12-20 曾出现 CloudRun 临时返回 HTTP 503 导致工作流快速失败；工作流已改为最多重试 3 次（每次重新生成 HMAC 时间戳），若最终仍为 5xx/429/连接失败则输出 warning 并跳过本轮，避免失败邮件风暴；4xx 鉴权错误仍会失败。
 
 ## 云部署
 
-项目使用腾讯云 CloudBase CloudRun 部署：根目录 `cloudbaserc.json` 指定环境 `boring-anaconda-d7f9lwb9dbc8bf41` 与 `pulse-stock` 服务，`Dockerfile` 将 React/Vite 静态页面和 FastAPI API 打包到同一个容器，监听 9000 端口。阶段三已完成一次源码部署，公网服务版本为 `pulse-stock-010`（2026-12-15），原有 CloudBase PostgreSQL 情报持久化、`INTEL_SCHEDULER_SECRET`、watchlist 等环境变量保持不变；部署后 `/api/v1/health` 返回 `quotes/history/intel=live`，阶段三前端静态资源 `index-D80QOFkV.js` 已上线。后续更新可在具备 CloudBase 登录态的环境执行：
+项目使用腾讯云 CloudBase CloudRun 部署：根目录 `cloudbaserc.json` 指定环境 `boring-anaconda-d7f9lwb9dbc8bf41` 与 `pulse-stock` 服务，`Dockerfile` 将 React/Vite 静态页面和 FastAPI API 打包到同一个容器，监听 9000 端口。阶段四已完成一次源码部署，公网服务版本为 **`pulse-stock-011`**（2026-12-20），原有 CloudBase PostgreSQL 情报持久化、`INTEL_SCHEDULER_SECRET`、watchlist 等环境变量保持不变；部署后 `/api/v1/health` 返回 `quotes/history/intel=live`，前端静态资源 `index-oSXeTrKT.js` / `index-D_99_mf3.css` 已上线，公网分析接口已用 600519 验证（`/api/v1/stocks/600519/analysis?window_hours=48` 返回 200，时间断言全部通过）。后续更新可在具备 CloudBase 登录态的环境执行：
 
 ```bash
 cloudbase cloudrun deploy --env-id boring-anaconda-d7f9lwb9dbc8bf41 \
@@ -138,11 +151,16 @@ cloudbase cloudrun deploy --env-id boring-anaconda-d7f9lwb9dbc8bf41 \
 
 ## 交付状态
 
-- **公网看板**：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com>（阶段三，CloudRun 版本 `pulse-stock-010`）
+- **公网看板**：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com>（阶段四，CloudRun 版本 `pulse-stock-011`）
 - **公网 API 文档**：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com/docs>
 - 本机访问：<http://127.0.0.1:8000>（运行服务时可用）
 - 本机 API 文档：<http://127.0.0.1:8000/docs>
 - GitHub 仓库：[Mumufei/pulse-stock](https://github.com/Mumufei/pulse-stock)
+- 阶段四公网截图：[`artifacts/phase4-remote.png`](artifacts/phase4-remote.png)（部署后另行补齐；本地截图见下）
+- 阶段四本地“综合研判”截图：[`artifacts/phase4-analysis.png`](artifacts/phase4-analysis.png)、[`artifacts/phase4-analysis-top.png`](artifacts/phase4-analysis-top.png)
+- 阶段四报告：[`doc/phase4_final_report.pdf`](doc/phase4_final_report.pdf)（源文件 `doc/phase4_final_report.tex`）
+- 阶段四交付包：[`artifacts/phase4-delivery.zip`](artifacts/phase4-delivery.zip)（报告、自动分析、截图）
+- 阶段四自动生成的 600519 综合分析：[`doc/phase4_analysis_600519.md`](doc/phase4_analysis_600519.md)（JSON 快照：`doc/phase4_analysis_600519.json`）
 - 阶段三公网部署截图：[`artifacts/phase3-remote.png`](artifacts/phase3-remote.png)
 - 阶段三交互式看板截图：[`artifacts/phase3-dashboard.png`](artifacts/phase3-dashboard.png)、[`artifacts/phase3-tooltip.png`](artifacts/phase3-tooltip.png)、[`artifacts/phase3-intraday.png`](artifacts/phase3-intraday.png)、[`artifacts/phase3-index.png`](artifacts/phase3-index.png)、[`artifacts/phase3-intel.png`](artifacts/phase3-intel.png)、[`artifacts/phase3-mobile.png`](artifacts/phase3-mobile.png)
 - 阶段三一页报告：[`doc/phase3_final_report.pdf`](doc/phase3_final_report.pdf)，XeLaTeX/Tectonic 源文件为 [`doc/phase3_final_report.tex`](doc/phase3_final_report.tex)；课程字体资源位于 `doc/report_assets/`

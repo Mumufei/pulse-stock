@@ -1,0 +1,460 @@
+{
+  "meta": {
+    "code": "600519",
+    "symbol": "SH600519",
+    "name": "贵州茅台",
+    "industry": "食品饮料",
+    "anchor_ts": "2026-12-18T11:30:00+08:00",
+    "anchor_requested": "2026-12-18 11:30",
+    "freq": "30m",
+    "window_hours": 48.0,
+    "window_start": "2026-12-16T11:30:00+08:00",
+    "anchor_bar_count": 172,
+    "kline_last_bar_ts": "2026-12-18 11:30",
+    "calendar_source": "AkShare · 新浪交易日历",
+    "generated_at": "2026-12-20T10:51:26+08:00",
+    "methods": {
+      "align": "align-v1-20261220",
+      "quant": "rule-v1-20261220",
+      "fusion": "csi-v1-20261220"
+    },
+    "snapshot_hash": "e4659df916ee8dd1",
+    "assertions": {
+      "all_published_le_anchor": true,
+      "all_available_le_anchor": true,
+      "kline_all_closed_le_anchor": true,
+      "anchor_not_in_future": true,
+      "no_future_items_used": true,
+      "checked_items": 4
+    }
+  },
+  "assertions": {
+    "all_published_le_anchor": true,
+    "all_available_le_anchor": true,
+    "kline_all_closed_le_anchor": true,
+    "anchor_not_in_future": true,
+    "no_future_items_used": true,
+    "checked_items": 4
+  },
+  "market": {
+    "name": "贵州茅台",
+    "industry": "食品饮料",
+    "frequency": "30m",
+    "anchor_bar_count": 172,
+    "anchor_bar": {
+      "time": "2026-12-18 11:30",
+      "open": 1506.58,
+      "high": 1509.2,
+      "low": 1504.23,
+      "close": 1506.0,
+      "volume": 170300,
+      "amount": 256629377.03,
+      "change_pct": -0.04,
+      "amplitude": 0.33,
+      "volume_ratio": 0.41
+    },
+    "recent_bars": [
+      {
+        "time": "2026-12-17 13:30",
+        "open": 1515.3,
+        "high": 1515.69,
+        "low": 1508.11,
+        "close": 1508.11,
+        "volume": 245202,
+        "amount": 370508778.28,
+        "change_pct": -0.47,
+        "amplitude": 0.5,
+        "volume_ratio": 0.77
+      },
+      {
+        "time": "2026-12-17 14:00",
+        "open": 1508.16,
+        "high": 1510.0,
+        "low": 1506.06,
+        "close": 1506.81,
+        "volume": 267100,
+        "amount": 402671843.46,
+        "change_pct": -0.09,
+        "amplitude": 0.26,
+        "volume_ratio": 0.98
+      },
+      {
+        "time": "2026-12-17 14:30",
+        "open": 1506.82,
+        "high": 1508.39,
+        "low": 1506.1,
+        "close": 1508.01,
+        "volume": 229266,
+        "amount": 345554006.91,
+        "change_pct": 0.08,
+        "amplitude": 0.15,
+        "volume_ratio": 1.08
+      },
+      {
+        "time": "2026-12-17 15:00",
+        "open": 1508.39,
+        "high": 1513.67,
+        "low": 1506.06,
+        "close": 1512.0,
+        "volume": 528925,
+        "amount": 798683135.04,
+        "change_pct": 0.26,
+        "amplitude": 0.5,
+        "volume_ratio": 2.53
+      },
+      {
+        "time": "2026-12-18 10:00",
+        "open": 1490.0,
+        "high": 1503.32,
+        "low": 1486.6,
+        "close": 1500.9,
+        "volume": 710583,
+        "amount": 1063022262.68,
+        "change_pct": -0.73,
+        "amplitude": 1.11,
+        "volume_ratio": 2.55
+      },
+      {
+        "time": "2026-12-18 10:30",
+        "open": 1501.98,
+        "high": 1503.88,
+        "low": 1497.16,
+        "close": 1503.88,
+        "volume": 323300,
+        "amount": 484937387.33,
+        "change_pct": 0.2,
+        "amplitude": 0.45,
+        "volume_ratio": 0.82
+      },
+      {
+        "time": "2026-12-18 11:00",
+        "open": 1503.88,
+        "high": 1507.98,
+        "low": 1503.01,
+        "close": 1506.58,
+        "volume": 294427,
+        "amount": 443226568.5,
+        "change_pct": 0.18,
+        "amplitude": 0.33,
+        "volume_ratio": 0.71
+      },
+      {
+        "time": "2026-12-18 11:30",
+        "open": 1506.58,
+        "high": 1509.2,
+        "low": 1504.23,
+        "close": 1506.0,
+        "volume": 170300,
+        "amount": 256629377.03,
+        "change_pct": -0.04,
+        "amplitude": 0.33,
+        "volume_ratio": 0.41
+      }
+    ],
+    "indicators": {
+      "as_of": "2026-12-18 11:30",
+      "close": 1506.0,
+      "ma5": 1505.872,
+      "ma10": 1508.247,
+      "ma20": 1511.308,
+      "ma60": 1525.282,
+      "boll_upper": 1521.594,
+      "boll_mid": 1511.308,
+      "boll_lower": 1501.023,
+      "dif": -5.9818,
+      "dea": -5.7619,
+      "macd": -0.4398,
+      "rsi6": 42.15,
+      "rsi12": 40.67,
+      "rsi24": 43.93,
+      "volume_ratio": 0.41,
+      "change_pct": -0.04
+    },
+    "signals": [
+      {
+        "indicator": "MA",
+        "label": "均线空头排列",
+        "tone": "bearish",
+        "detail": "MA5 < MA10 < MA20 < MA60"
+      },
+      {
+        "indicator": "MACD",
+        "label": "MACD 空头",
+        "tone": "bearish",
+        "detail": "DIF -5.982 / DEA -5.762"
+      },
+      {
+        "indicator": "RSI",
+        "label": "RSI6 中性区间",
+        "tone": "neutral",
+        "detail": "RSI6 42.1"
+      },
+      {
+        "indicator": "BOLL",
+        "label": "价格运行于布林中轨下方",
+        "tone": "bearish",
+        "detail": "中轨 1511.31 · 带宽 1.36%"
+      },
+      {
+        "indicator": "VOL",
+        "label": "成交量明显萎缩",
+        "tone": "neutral",
+        "detail": "0.41× 5日均量"
+      }
+    ],
+    "intraday": {
+      "date": "2026-12-18",
+      "day_open": 1490.0,
+      "day_high": 1509.2,
+      "day_low": 1486.6,
+      "day_volume": 1498610,
+      "prev_close": 1486.4,
+      "gap_pct": 0.24,
+      "morning_return_pct": 1.32,
+      "day_range_pct": 1.52,
+      "bars_used": 4
+    },
+    "daily_context": {
+      "as_of": "2026-12-17",
+      "bars": 129,
+      "features": {
+        "as_of": "2026-12-17",
+        "bars": 129,
+        "return_1d_pct": -0.14,
+        "return_5d_pct": -0.9,
+        "return_20d_pct": 3.61,
+        "return_60d_pct": 20.61,
+        "period_return_pct": 21.3,
+        "volatility_20d_annualized_pct": 20.64,
+        "up_ratio_20d_pct": 60.0,
+        "price_q05": 1433.35,
+        "price_q25": 1448.62,
+        "price_median": 1468.275,
+        "price_q75": 1497.9,
+        "price_q95": 1514.31,
+        "price_window": 20,
+        "max_drawdown_60d_pct": -5.34,
+        "avg_turnover_5d_pct": 0.27,
+        "volume_ratio": 0.7
+      },
+      "indicators": {
+        "as_of": "2026-12-17",
+        "close": 1486.4,
+        "ma5": 1500.964,
+        "ma10": 1497.322,
+        "ma20": 1471.576,
+        "ma60": 1371.558,
+        "boll_upper": 1529.154,
+        "boll_mid": 1471.576,
+        "boll_lower": 1413.997,
+        "dif": 28.0678,
+        "dea": 31.0684,
+        "macd": -6.0013,
+        "rsi6": 48.41,
+        "rsi12": 57.29,
+        "rsi24": 60.27,
+        "volume_ratio": 0.7,
+        "change_pct": -0.14
+      },
+      "signals": [
+        {
+          "indicator": "MA",
+          "label": "均线多头排列",
+          "tone": "bullish",
+          "detail": "MA5 > MA10 > MA20 > MA60"
+        },
+        {
+          "indicator": "MACD",
+          "label": "MACD 死叉",
+          "tone": "bearish",
+          "detail": "2026-12-16"
+        },
+        {
+          "indicator": "RSI",
+          "label": "RSI6 中性区间",
+          "tone": "neutral",
+          "detail": "RSI6 48.4"
+        },
+        {
+          "indicator": "BOLL",
+          "label": "价格运行于布林中轨上方",
+          "tone": "bullish",
+          "detail": "中轨 1471.58 · 带宽 7.83%"
+        }
+      ],
+      "stats_20d": {
+        "as_of": "2026-12-17",
+        "window_bars": 20,
+        "mu_ret": 0.001773,
+        "sigma_vol": 0.013054,
+        "p_up": 0.6,
+        "z_in": 0.3893
+      }
+    },
+    "source": "AkShare · 新浪财经",
+    "daily_source": "AkShare · 腾讯财经",
+    "is_stale": false
+  },
+  "text": {
+    "window": {
+      "n_items": 4,
+      "n_positive": 3,
+      "n_negative": 1,
+      "n_neutral": 0,
+      "S_ext": 0.7135,
+      "I_ext": 0.5248,
+      "D_ext": 0.5742,
+      "weight_sum": 1.1211,
+      "bull_ratio": 0.9,
+      "source_mix": {
+        "eastmoney_news": 4
+      },
+      "event_mix": {
+        "DIVIDEND_BUYBACK": 2,
+        "OTHER": 2
+      }
+    },
+    "items": [
+      {
+        "content_hash": "00df9b2c8d6ae965ba65e2921d10c351e8ed0460fab4932eb95a6a76cb185827",
+        "title": "10派256元！A股“股王”，明日发放320亿元现金红利",
+        "source": "eastmoney_news",
+        "content_kind": "summary",
+        "url": "https://finance.eastmoney.com/a/202612173958138235.html",
+        "published_at": "2026-12-17T20:42:00+08:00",
+        "available_at": "2026-12-18T09:30:00+08:00",
+        "time_precision": "datetime",
+        "availability_policy": "after_close_next_open",
+        "relevance_score": 0.45,
+        "event_type": "DIVIDEND_BUYBACK",
+        "event_label": "分红/回购",
+        "polarity_score": 0.9951,
+        "impact_intensity": 0.65,
+        "confidence": 0.65,
+        "half_life_hours": 240.0,
+        "evidence_span": "10派256元！A股“股王”，明日发放320亿元现金红利",
+        "matched_terms": [
+          "现金红利"
+        ],
+        "method": "rule-v1",
+        "quant_version": "rule-v1-20261220",
+        "hours_before_anchor": 2.0,
+        "decay": 0.9942,
+        "weight": 0.4201
+      },
+      {
+        "content_hash": "9210bb1416e96c2d6a3f03b62414e81b9712d25d4649611ca2cba270bd7a5be5",
+        "title": "贵州茅台拟今日发放320亿元现金红利",
+        "source": "eastmoney_news",
+        "content_kind": "summary",
+        "url": "https://finance.eastmoney.com/a/202612173958152541.html",
+        "published_at": "2026-12-18T06:43:13+08:00",
+        "available_at": "2026-12-18T09:30:00+08:00",
+        "time_precision": "datetime",
+        "availability_policy": "pre_market_next_open",
+        "relevance_score": 0.45,
+        "event_type": "DIVIDEND_BUYBACK",
+        "event_label": "分红/回购",
+        "polarity_score": 0.9951,
+        "impact_intensity": 0.57,
+        "confidence": 0.65,
+        "half_life_hours": 240.0,
+        "evidence_span": "贵州茅台拟今日发放320亿元现金红利",
+        "matched_terms": [
+          "现金红利"
+        ],
+        "method": "rule-v1",
+        "quant_version": "rule-v1-20261220",
+        "hours_before_anchor": 2.0,
+        "decay": 0.9942,
+        "weight": 0.3684
+      },
+      {
+        "content_hash": "322035be8c01cf97194fefa09754fda003730b4b92c96770227fadd85800af21",
+        "title": "31股受融资客青睐，净买入超5000万元",
+        "source": "eastmoney_news",
+        "content_kind": "summary",
+        "url": "https://finance.eastmoney.com/a/202612183958821977.html",
+        "published_at": "2026-12-18T09:28:00+08:00",
+        "available_at": "2026-12-18T09:30:00+08:00",
+        "time_precision": "datetime",
+        "availability_policy": "pre_market_next_open",
+        "relevance_score": 0.45,
+        "event_type": "OTHER",
+        "event_label": "其他",
+        "polarity_score": 0.537,
+        "impact_intensity": 0.35,
+        "confidence": 0.65,
+        "half_life_hours": 48.0,
+        "evidence_span": "31股受融资客青睐，净买入超5000万元",
+        "matched_terms": [
+          "净买入"
+        ],
+        "method": "rule-v1",
+        "quant_version": "rule-v1-20261220",
+        "hours_before_anchor": 2.0,
+        "decay": 0.9715,
+        "weight": 0.221
+      },
+      {
+        "content_hash": "40861ffa4c20debf13a77793a7b57c6e04db222fc68eaabc5aec37605df459ae",
+        "title": "食品饮料行业资金流出榜：贵州茅台等5股净流出资金超亿元",
+        "source": "eastmoney_news",
+        "content_kind": "summary",
+        "url": "https://finance.eastmoney.com/a/202612163956948982.html",
+        "published_at": "2026-12-16T17:34:00+08:00",
+        "available_at": "2026-12-17T09:30:00+08:00",
+        "time_precision": "datetime",
+        "availability_policy": "after_close_next_open",
+        "relevance_score": 0.45,
+        "event_type": "OTHER",
+        "event_label": "其他",
+        "polarity_score": -0.9265,
+        "impact_intensity": 0.25,
+        "confidence": 0.65,
+        "half_life_hours": 48.0,
+        "evidence_span": "食品饮料行业资金流出榜：贵州茅台等5股净流出资金超亿元",
+        "matched_terms": [
+          "净流出",
+          "流出"
+        ],
+        "method": "rule-v1",
+        "quant_version": "rule-v1-20261220",
+        "hours_before_anchor": 26.0,
+        "decay": 0.687,
+        "weight": 0.1116
+      }
+    ],
+    "counts": {
+      "stored": 30,
+      "scanned": 30,
+      "truncated": false,
+      "eligible_time": 6,
+      "future_relative_to_anchor": 10,
+      "outside_window": 14,
+      "missing_published_at": 0,
+      "irrelevant": 2,
+      "deduped": 0,
+      "used": 4
+    }
+  },
+  "fusion": {
+    "z_in": 0.3893,
+    "z_ext": 0.1903,
+    "z": 0.5796,
+    "csi": 64.1,
+    "direction": "偏多",
+    "market_direction": "偏多",
+    "news_direction": "偏多",
+    "consistency": "盘面与新闻同向（偏多）",
+    "calibrated_probability": false,
+    "params": {
+      "alpha1": 1.5,
+      "alpha2": 2.0,
+      "beta": 0.8
+    },
+    "proxy_note": "未接入 KiT；Z_in 使用最近 20 个交易日日线对数收益的均值/波动/上涨占比作为盘面状态代理。",
+    "disclaimer": "CSI 未经过样本外校准，不是上涨概率；仅供课程研究，不构成投资建议。"
+  },
+  "report_md": "# 贵州茅台（600519）· 场内外综合分析\n\n> 分析时点（anchor）：2026-12-18T11:30:00+08:00（Asia/Shanghai）｜K 线频率：30 分钟｜回看窗口：48.0 小时（自 2026-12-16T11:30:00+08:00）\n> 报告生成：2026-12-20T10:51:26+08:00｜量化版本：rule-v1-20261220｜仅供课程研究，不构成投资建议。\n\n## 一、时间对齐与数据边界\n\n- 可用 30 分钟 K 线 172 根（最后一根 2026-12-18 11:30，收盘 1506.00）；anchor 为 11:30 时当天日线未收盘，不纳入。\n- 日线背景：截至 2026-12-17（129 根）。\n- 场外情报：扫描库存 30 条 → 窗口内按时间可用 6 条 → 相关性过滤后 4 条 → 跨源去重后 4 条。\n- 排除：晚于分析时点 10 条；早于窗口 14 条；时间缺失 0 条；相关性不足 2 条；跨源重复 0 条。\n- 时间断言：published_at ≤ anchor = 通过；available_at ≤ anchor = 通过；K 线收盘 ≤ anchor = 通过。\n\n## 二、场外情报量化\n\n| 指标 | 值 | 说明 |\n|---|---|---|\n| 整体情绪 S_ext | 0.714 | 加权平均极性（利好为正、利空为负） |\n| 事件影响 I_ext | 0.525 | 加权平均影响强度 |\n| 多空分歧 D_ext | 0.574 | 极性的加权标准差 |\n| 加权有效条数 | 4 | 利多 3 / 利空 1 / 中性 0 |\n\n### 纳入的证据（按权重排序）\n\n| # | 发布时间 | 可用时点 | 来源 | 事件 | 极性 | 强度 | 置信 | 权重 | 标题 |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | 2026-12-17T20:42:00+08:00 | 2026-12-18T09:30:00+08:00 | eastmoney_news | 分红/回购 | +1.00 | 0.65 | 0.65 | 0.420 | 10派256元！A股“股王”，明日发放320亿元现金红利 |\n| 2 | 2026-12-18T06:43:13+08:00 | 2026-12-18T09:30:00+08:00 | eastmoney_news | 分红/回购 | +1.00 | 0.57 | 0.65 | 0.368 | 贵州茅台拟今日发放320亿元现金红利 |\n| 3 | 2026-12-18T09:28:00+08:00 | 2026-12-18T09:30:00+08:00 | eastmoney_news | 其他 | +0.54 | 0.35 | 0.65 | 0.221 | 31股受融资客青睐，净买入超5000万元 |\n| 4 | 2026-12-16T17:34:00+08:00 | 2026-12-17T09:30:00+08:00 | eastmoney_news | 其他 | -0.93 | 0.25 | 0.65 | 0.112 | 食品饮料行业资金流出榜：贵州茅台等5股净流出资金超亿元 |\n\n### 证据片段\n\n1. [10派256元！A股“股王”，明日发放320亿元现金红利](https://finance.eastmoney.com/a/202612173958138235.html)（eastmoney_news，2026-12-17T20:42:00+08:00，分红/回购，极性 +1.00）：10派256元！A股“股王”，明日发放320亿元现金红利\n2. [贵州茅台拟今日发放320亿元现金红利](https://finance.eastmoney.com/a/202612173958152541.html)（eastmoney_news，2026-12-18T06:43:13+08:00，分红/回购，极性 +1.00）：贵州茅台拟今日发放320亿元现金红利\n3. [31股受融资客青睐，净买入超5000万元](https://finance.eastmoney.com/a/202612183958821977.html)（eastmoney_news，2026-12-18T09:28:00+08:00，其他，极性 +0.54）：31股受融资客青睐，净买入超5000万元\n4. [食品饮料行业资金流出榜：贵州茅台等5股净流出资金超亿元](https://finance.eastmoney.com/a/202612163956948982.html)（eastmoney_news，2026-12-16T17:34:00+08:00，其他，极性 -0.93）：食品饮料行业资金流出榜：贵州茅台等5股净流出资金超亿元\n\n> 单条规则：词表 + 否定/程度词 + 事件关键词；每条输出 event/polarity/impact/confidence/half_life/evidence；规则版本 `rule-v1-20261220`。\n\n## 三、场内盘面（截至 anchor）\n\n- 30 分钟最新 bar：2026-12-18 11:30 开 1506.58 / 高 1509.20 / 低 1504.23 / 收 1506.00，量比 0.41。\n- 当日（截至 anchor）：开盘 1490.00；跳空 +0.24%；相对昨收 +1.32%；日内区间 1.52%。\n- 30 分钟指标：MA5 1505.87 / MA20 1511.31 / MA60 1525.28；MACD DIF -5.9818 / DEA -5.7619；RSI6 42.15。\n- 规则信号：均线空头排列；MACD 空头；RSI6 中性区间；价格运行于布林中轨下方；成交量明显萎缩\n- 日线背景（截至 2026-12-17）：20 日收益 +3.61%；20 日年化波动 20.64%；20 日上涨占比 60.0%；60 日最大回撤 -5.34%。\n- 盘面状态代理（近 20 个交易日日线，n=20）：μ_ret=0.001773，σ_vol=0.013054，P_up=0.600，Z_in=+0.389。\n\n## 四、融合研判\n\n本报告采用**保底路线（未接入 KiT）**的透明度量口径：\n\n- 盘面状态代理 `Z_in = 1.5 × μ_ret/(σ_vol+0.001) + 2.0 × (P_up−0.5)` = **+0.389**（μ_ret/σ_vol/P_up 为近 20 个交易日日线统计，不是 KiT 的未来路径统计）。\n- 场外贡献 `Z_ext = 0.8 × S_ext × I_ext/(1+D_ext)` = **+0.190**。\n- 综合得分 `Z = Z_in + Z_ext` = **+0.580**；综合情绪指数 `CSI = 100 × sigmoid(Z)` = **64.1**。\n\n**结论：偏多；盘面与新闻同向（偏多）。**\n\n- 说明：CSI 未经过样本外校准，**不是上涨概率**；所有数值均可回溯到上述证据与行情。行情/资讯来自公开接口，可能存在延迟、缺失或摘要不完整；情绪规则对语气与语境理解有限。仅供课程研究，不构成投资建议。\n"
+}

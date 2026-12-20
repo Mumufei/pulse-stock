@@ -1,0 +1,131 @@
+\documentclass[10pt]{article}
+
+% 沿用课程报告模板的版式与字体（与阶段三报告一致）。
+\usepackage[a4paper,left=2.0cm,right=2.0cm,top=2.0cm,bottom=2.0cm]{geometry}
+\usepackage[UTF8,fontset=none]{ctex}
+\usepackage{fontspec}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\setmainfont{Palatino Linotype.ttf}[Path=report_assets/,AutoFakeBold=1.5]
+\setCJKmainfont{SimSun.ttf}[Path=report_assets/,AutoFakeBold=2]
+\setCJKfamilyfont{kai}{SimSun.ttf}[Path=report_assets/]
+\renewcommand{\emph}[1]{{\CJKfamily{kai}#1}}
+\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=black}
+\urlstyle{same}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\renewcommand{\arraystretch}{1.08}
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}{5pt}{2pt}{\normalfont\normalsize\bfseries}}
+\makeatother
+
+\newcommand{\experiName}{A 股场内外信息的时间对齐与融合研判}
+\newcommand{\supervisor}{李润楠}
+\newcommand{\name}{高林飞}
+\newcommand{\studentNum}{2026111778}
+\newcommand{\dateYear}{2026}
+\newcommand{\dateMonth}{12}
+\newcommand{\dateDay}{20}
+
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+  {\LARGE \bfseries 《\,多\,模\,态\,机\,器\,学\,习\,》\,实\,践\,报\,告}
+\end{center}
+\begin{center}
+  \emph{实践名称}\underline{\makebox[24em][c]{\experiName}}
+  \emph{指导教师}\underline{\makebox[7em][c]{\supervisor}}\\[5pt]
+  \emph{姓名}\underline{\makebox[5em][c]{\name}}
+  \emph{学号}\underline{\makebox[9em][c]{\studentNum}}
+  \emph{实践日期}\underline{\makebox[3em][c]{\dateYear}}\emph{年}%
+  \underline{\makebox[2em][c]{\dateMonth}}\emph{月}%
+  \underline{\makebox[2em][c]{\dateDay}}\emph{日}
+  \emph{成绩评定}\underline{\hspace{4em}}\\[3pt]
+  \rule{\textwidth}{0.2em}
+\end{center}
+\vspace{0.2em}
+\begin{center}
+  {\Large \bfseries 阶段四：场内外信息的时间对齐、文本量化与综合研判}\\[2pt]
+  {\small 30 分钟 11:30 锚点 · 规则版文本抽取 · 可追溯特征快照与自动报告}
+\end{center}
+\vspace{-0.1em}
+\begin{center}
+\begin{minipage}{0.94\textwidth}\small
+\noindent\textbf{摘要}\quad
+阶段二已接入真实场外文本、阶段三已接入真实行情，但两类数据尚未在统一时间轴上对齐，也没有情感与事件量化。本文在 Pulse 系统中实现阶段四的保底路线：以 A 股 30 分钟 K 线的交易日 11:30 为决策锚点（anchor），对所有情报按保守的 \texttt{available\_at} 规则裁剪（盘前归 09:30、午间归 13:00、盘后与周末顺延至下一交易日、巨潮公告按 T+1），K 线只取截至 11:30 已收盘的 bar；对单条情报以词表与事件规则输出事件类型、极性 $\in[-1,1]$、影响强度、置信度、半衰期和原文证据，再以时间衰减加权聚合为 $S_{\mathrm{ext}}$（整体情绪）、$I_{\mathrm{ext}}$（事件影响）、$D_{\mathrm{ext}}$（多空分歧）。未接入 KiT，故用最近 20 个交易日日线统计构造盘面状态代理 $Z_{\mathrm{in}}$，与场外贡献合成未校准的综合情绪指数 CSI，并自动生成带证据链的《场内外综合分析》。以贵州茅台（600519）在 2026-12-18 11:30 为例：30 条库存情报中 6 条时间可用、4 条通过相关性与去重，$S_{\mathrm{ext}}=0.7135$、$I_{\mathrm{ext}}=0.5248$、$D_{\mathrm{ext}}=0.5742$，CSI $=64.1$；全部时间断言通过，后端 51 项测试通过，前端新增“综合研判”视图。\par
+\noindent\textbf{关键词}\quad 多模态融合；时间对齐；文本量化；A 股；可复现
+\end{minipage}
+\end{center}
+\vspace{-0.2em}\noindent\rule{\textwidth}{0.2pt}
+
+\section{引言}
+阶段一至阶段三完成了“看行情”与“看情报”的工程闭环：真实 30 分钟/日线行情、技术指标与交互图表已经可用，巨潮公告、东方财富新闻与搜索发现也已完成清洗、去重与持久化。但二者仍是两个并列视图。阶段四的硬性底线是：对场外文本做量化提取（情感极性、利好利空事件），并与\emph{同期}场内指标结合，生成可读的综合分析报告或情绪指数。
+
+本文按用户确认的保底路线实现：不依赖 LLM 与 KiT 的主链路，先把时间纪律、文本量化和融合报告这条主线做扎实。贡献有三：其一，把“发布时间”转化为保守的“最早可用时点”，并用断言阻断未来信息；其二，给出确定性、可复现的单条量化与窗口聚合口径；其三，用统一的特征快照输出系统自动生成的综合报告，所有数字可回溯到原文证据与 K 线。
+
+\section{方法}
+
+\subsection{时间对齐：先定资格，再聚合}
+决策锚点默认取最近交易日的 11:30（Asia/Shanghai），实际实现允许显式传入任意时点。对每条情报，先按来源与发布时刻计算 \texttt{available\_at}：交易时段内按发布时刻可用；盘前归当日 09:30；午间（11:30--13:00）归 13:00；15:00 后、周末与节假日归下一交易日 09:30；仅含日期的记录与巨潮公告按保守的下一交易日 09:30。K 线只保留收盘时刻 $\le$ 锚点的已收盘 30 分钟 bar；锚点为 11:30 时当天日线尚未收盘，不纳入。回看窗口默认 48 小时，权重按半衰期衰减：
+\begin{equation}
+w_i = \mathrm{impact}_i \cdot \mathrm{confidence}_i \cdot \exp\!\left(-\frac{\ln 2\,\Delta t_i}{\mathrm{half\_life}_i}\right),
+\end{equation}
+其中 $\Delta t_i$ 为 \texttt{available\_at} 到锚点的小时数。窗口内只纳入 $\mathrm{available\_at}\le$ 锚点且落在回看窗口内的记录；聚合前再做相关性过滤（阈值 0.45）和跨来源标题去重。生成报告前对“发布时间 $\le$ 锚点、可用时点 $\le$ 锚点、K 线收盘 $\le$ 锚点”三项做 fail-closed 断言，任一失败即拒绝输出。
+
+\subsection{文本量化与窗口聚合}
+单条情报用规则版量化器（\texttt{sentiment.py}）输出：事件类型（业绩、订单合同、产能项目、融资、股东行为、分红回购、监管风险、政策行业、研报评级、其他）、极性 $\in[-1,1]$、影响强度 $\in[0,1]$、置信度 $\in[0,1]$、半衰期和原文证据片段。极性由带权重的中文词表经否定词过滤后取 $\tanh(\cdot)$ 得到；事件类型由关键词优先级判定；影响强度由事件基线与数字量级、“重大/拟”等措辞修正；置信度按全文公告 $>$ 新闻摘要 $>$ 搜索片段分层。词表、规则与版本号全部固定，结果可复现。窗口聚合定义为
+\begin{equation}
+S_{\mathrm{ext}}=\frac{\sum_i w_i p_i}{\sum_i w_i},\quad
+I_{\mathrm{ext}}=\frac{\sum_i w_i a_i}{\sum_i w_i},\quad
+D_{\mathrm{ext}}=\sqrt{\frac{\sum_i w_i(p_i-S_{\mathrm{ext}})^2}{\sum_i w_i}},
+\end{equation}
+并附有效条数、来源分布、事件分布与按权重排序的证据链；无可用情报时三者均记为 0，不编造。
+
+\subsection{融合、快照与报告}
+按“保底路线”，盘面侧不使用 KiT 的未来路径统计，而以最近 20 个交易日日线对数收益构造代理：
+\begin{equation}
+Z_{\mathrm{in}} = 1.5\,\frac{\mu_{\mathrm{ret}}}{\sigma_{\mathrm{vol}}+0.001} + 2.0\,(P_{\mathrm{up}}-0.5),\qquad
+Z_{\mathrm{ext}} = 0.8\,\frac{S_{\mathrm{ext}} I_{\mathrm{ext}}}{1+D_{\mathrm{ext}}},
+\end{equation}
+\begin{equation}
+\mathrm{CSI}=100\cdot\mathrm{sigmoid}(Z_{\mathrm{in}}+Z_{\mathrm{ext}}).
+\end{equation}
+报告与页面均明确标注：CSI 未经过样本外校准，\textbf{不是上涨概率}。系统输出统一特征快照（包含 meta、market、text、fusion 与 report\_md 五部分），后端新增三个模块 \texttt{aligner.py}、\texttt{sentiment.py}、\texttt{analysis.py} 及两个单股接口（研判读取与刷新抓取）；前端新增“综合研判”视图，展示结论、时间断言、盘面快照、量化证据与可复制的 Markdown 报告。为计算 30 分钟 MA60，行情接口额外支持 30m 周期的 1M/3M/6M 范围。
+
+\section{实验}
+\subsection{设置}
+测试标的为贵州茅台（600519），锚点 2026-12-18 11:30，30 分钟 K 线，回看 48 小时，交易日历来自 AkShare 新浪日历。本地情报库共 30 条（三源各 10 条）：按时间可用 6 条、晚于锚点 10 条、早于窗口 14 条；相关性过滤剔除 2 条，跨源去重 0 条，最终 4 条（均为东方财富新闻摘要；巨潮公告与其余新闻落在窗口外）。30 分钟 K 线截至锚点共 172 根，最后一条为 11:30；日线背景截至 12-17，共 129 根。
+
+\subsection{结果}
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{p{5.6cm}p{10.0cm}}
+\toprule
+指标 & 结果 \\
+\midrule
+30 分钟锚点 bar & 2026-12-18 11:30，开 1506.58 / 高 1509.20 / 低 1504.23 / 收 1506.00；量比 0.41 \\
+当日（截至锚点） & 跳空 $+0.24\%$，相对昨收 $+1.32\%$，日内区间 $1.52\%$ \\
+30 分钟指标 & MA5 1505.87 / MA20 1511.31 / MA60 1525.28；DIF $-5.98$ / DEA $-5.76$；RSI6 42.15 \\
+日线背景 & 20 日收益 $+3.61\%$；20 日年化波动 $20.64\%$；20 日上涨占比 $60.0\%$；60 日最大回撤 $-5.34\%$ \\
+盘面代理统计 & $\mu_{\mathrm{ret}}=0.001773$，$\sigma_{\mathrm{vol}}=0.013054$，$P_{\mathrm{up}}=0.600$，$Z_{\mathrm{in}}=0.3893$ \\
+文本窗口特征 & $S_{\mathrm{ext}}=0.7135$，$I_{\mathrm{ext}}=0.5248$，$D_{\mathrm{ext}}=0.5742$；4 条（利多 3 / 利空 1） \\
+综合结果 & $Z_{\mathrm{ext}}=0.1903$，$Z=0.5796$，CSI $=64.1$；结论“偏多”，盘面与新闻同向（偏多） \\
+时间断言 & published/available/K 线收盘 $\le$ 锚点均通过；无未来信息 \\
+\bottomrule
+\end{tabular}
+\caption{600519 在 2026-12-18 11:30 锚点的阶段四实测结果}
+\end{table}
+
+在验证方面：后端 38 项既有测试与 13 项新增测试共 51 项通过（覆盖时段规则、午间新闻不能回填至 11:30、周末与盘后顺延、公告 T+1、去重/权重聚合、融合输出与报告）；前端生产构建通过；本地 API 端到端返回 200，页面的“综合研判”视图无控制台错误。对比阶段三的看板，阶段四在界面与接口中新增了“无未来信息断言”和逐条证据链：每条新闻保留 \texttt{published\_at}、\texttt{available\_at}、事件类型、极性、强度、置信度、权重与原文片段；点击标题可回到来源原文。自动生成的《场内外综合分析》包含数据边界、量化指标、证据表、盘面、公式代入与限制说明，可直接作为作业阶段四的“极简交付”。
+
+\subsection{局限}
+第一，当前窗口内可用情报仅 4 条且全部是新闻摘要，情感判断为规则版，未做人工标注校准；第二，CSI 使用历史日线代理，不是 KiT 的未来分布统计，未经样本外校准，不能当作概率；第三，30 分钟历史仅扩展到 30m 的 1M/3M/6M，若要回放更早锚点或做阶段五回测，需补历史回补；第四，公开数据源可能限流或改版，系统以多源回退与缓存降级应对，界面标注 \texttt{is\_stale}。LLM 抽取、多空辩论、事件关系图与 KiT 属于后续增强，不阻塞本阶段底线。
+
+\section{结论}
+阶段四在既有 Pulse 系统上补齐了“时间对齐—文本量化—融合研判—自动报告”的主链路：30 分钟 11:30 锚点下，所有信息按保守可用时点裁剪；规则版量化器输出可复现的情绪与事件特征；系统自动生成的《场内外综合分析》含证据链与时间断言，数据可追溯、结论不越界。以 600519 的实测为例，系统在 30 条库存情报中筛选出 4 条可用证据并给出 CSI 64.1（偏多，未校准）的综合研判。下一步可在同一特征快照接口上接入 LLM 做结构化抽取与辩论，或在获得 GPU 与权重后接入 KiT 完成课件中的两条融合路线，并进入阶段五的交易信号与回测。
+
+\end{document}

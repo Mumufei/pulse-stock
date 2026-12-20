@@ -22,17 +22,41 @@ jobs:
           INTEL_BASE_URL: ${{ secrets.INTEL_BASE_URL }}
           INTEL_SCHEDULER_SECRET: ${{ secrets.INTEL_SCHEDULER_SECRET }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           if [[ -z "$INTEL_BASE_URL" || -z "$INTEL_SCHEDULER_SECRET" ]]; then
             echo "Missing INTEL_BASE_URL or INTEL_SCHEDULER_SECRET repository secret" >&2
             exit 1
           fi
-          timestamp="$(date -u +%s)"
+          url="${INTEL_BASE_URL%/}/api/v1/intel/scheduled"
           body='{}'
-          signature="$(printf '%s' "${timestamp}.${body}" | openssl dgst -sha256 -hmac "$INTEL_SCHEDULER_SECRET" -hex | awk '{print $NF}')"
-          curl --fail --silent --show-error --max-time 300 \
-            -X POST "${INTEL_BASE_URL%/}/api/v1/intel/scheduled" \
-            -H 'Content-Type: application/json' \
-            -H "X-Pulse-Timestamp: ${timestamp}" \
-            -H "X-Pulse-Signature: ${signature}" \
-            --data "$body"
+          max_attempts=3
+          status="000"
+          for attempt in $(seq 1 "$max_attempts"); do
+            timestamp="$(date -u +%s)"
+            signature="$(printf '%s' "${timestamp}.${body}" | openssl dgst -sha256 -hmac "$INTEL_SCHEDULER_SECRET" -hex | awk '{print $NF}')"
+            status="$(curl --silent --show-error --max-time 300 \
+              -o /tmp/pulse-response.txt -w '%{http_code}' \
+              -X POST "$url" \
+              -H 'Content-Type: application/json' \
+              -H "X-Pulse-Timestamp: ${timestamp}" \
+              -H "X-Pulse-Signature: ${signature}" \
+              --data "$body" || true)"
+            if [[ "$status" =~ ^2[0-9][0-9]$ ]]; then
+              cat /tmp/pulse-response.txt
+              exit 0
+            fi
+            echo "Attempt ${attempt}/${max_attempts} returned HTTP ${status}" >&2
+            if [[ -f /tmp/pulse-response.txt ]]; then
+              head -c 500 /tmp/pulse-response.txt >&2 || true
+              echo >&2
+            fi
+            if [[ "$attempt" -lt "$max_attempts" ]]; then
+              sleep 20
+            fi
+          done
+          if [[ "$status" == "000" || "$status" == "429" || "$status" =~ ^5[0-9][0-9]$ ]]; then
+            echo "::warning::CloudRun returned HTTP ${status}; treating this scheduled refresh as transient and skipping."
+            exit 0
+          fi
+          echo "::error::Scheduled intel refresh failed with HTTP ${status}"
+          exit 1

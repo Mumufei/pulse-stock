@@ -17,6 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from app.analysis import build_analysis
 from app.intel import EastmoneyAdapter, SOURCE_NAMES, fetch_sources
 from app.intel_store import insert_items, last_run, list_items, save_run
 from app.market import (
@@ -347,6 +348,49 @@ def get_market_overview():
 @app.get("/api/v1/market/sectors")
 def get_market_sectors():
     return _market_call(fetch_sectors)
+
+
+@app.get("/api/v1/stocks/{symbol}/analysis")
+def get_stock_analysis(
+    symbol: str,
+    anchor: str | None = Query(default=None, max_length=40),
+    window_hours: float = Query(default=48.0, ge=1, le=240, description="回看窗口（小时），默认 48"),
+):
+    """Stage-4 comprehensive analysis; only information available at anchor is used."""
+    instrument = _resolve(symbol)
+    try:
+        return build_analysis(instrument.symbol, anchor=anchor, window_hours=window_hours)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except MarketDataError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/stocks/{symbol}/analysis/refresh")
+async def refresh_stock_analysis(
+    symbol: str,
+    anchor: str | None = Query(default=None, max_length=40),
+    window_hours: float = Query(default=48.0, ge=1, le=240, description="回看窗口（小时），默认 48"),
+    limit: int = Query(default=10, ge=1, le=20),
+):
+    """Fetch latest intel, store it idempotently, then build the analysis."""
+    instrument = _resolve(symbol)
+    try:
+        summary = await _run_intel(
+            instrument.code,
+            limit,
+            ["cninfo", "eastmoney_news", "eastmoney_search"],
+            "analysis",
+        )
+        result = await asyncio.to_thread(build_analysis, instrument.symbol, anchor, window_hours)
+        result["refresh"] = summary
+        return result
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except MarketDataError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except (httpx.HTTPError, OSError, RuntimeError) as exc:
+        raise HTTPException(status_code=502, detail="情报抓取或分析暂时失败，请稍后重试") from exc
 
 
 @app.post("/api/v1/intel/fetch")
