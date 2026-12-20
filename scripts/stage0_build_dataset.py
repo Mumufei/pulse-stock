@@ -50,11 +50,20 @@ STOCKS = [
     ("000858", "五粮液"),
     ("600036", "招商银行"),
 ]
-SPLIT_RANGES = {
-    "train": ("2026-07-01", "2026-10-23"),
-    "valid": ("2026-11-03", "2026-11-20"),
-    "test": ("2026-12-01", "2026-12-11"),
+SPLIT_PROFILES = {
+    "pilot": {
+        "train": ("2026-07-01", "2026-10-23"),
+        "valid": ("2026-11-03", "2026-11-20"),
+        "test": ("2026-12-01", "2026-12-11"),
+    },
+    "full2026": {
+        # 228 anchor dates from 2026-01-05 to 2026-12-11; 5-trading-day purge gaps
+        "train": ("2026-01-05", "2026-07-16"),
+        "valid": ("2026-07-24", "2026-09-17"),
+        "test": ("2026-09-28", "2026-12-11"),
+    },
 }
+SPLIT_RANGES = SPLIT_PROFILES["pilot"]
 WINDOW_HOURS = 48.0
 HORIZON_BARS = 40
 MIN_RELEVANCE = 0.45
@@ -254,12 +263,17 @@ def load_model_quant(path: Path | None) -> dict[str, dict]:
     return out
 
 
-def build_stock_rows(code: str, name: str, calendar: set[str] | None, raw_dir: Path, intel_dir: Path, model_quant: dict[str, dict], refresh: bool) -> list[dict]:
+def build_stock_rows(code: str, name: str, calendar: set[str] | None, raw_dir: Path, intel_dir: Path, model_quant: dict[str, dict], refresh: bool, full_minute: bool = False) -> list[dict]:
     inst = normalize_symbol(code)
-    raw30_path = raw_dir / f"{code}_30m.json"
+    stem = f"{code}_30m_full" if full_minute else f"{code}_30m"
+    raw30_path = raw_dir / f"{stem}.json"
     rawday_path = raw_dir / f"{code}_daily.json"
     if refresh or not raw30_path.exists():
-        raw30 = market.fetch_kline(inst, period="30m", range_key="6M", adjust="none")
+        if full_minute:
+            loaded = market._load_minute_bars(inst, "30")
+            raw30 = {"points": loaded["rows"], "source": loaded.get("source"), "fetched_at": loaded.get("fetched_at")}
+        else:
+            raw30 = market.fetch_kline(inst, period="30m", range_key="6M", adjust="none")
         raw30_path.write_text(json.dumps(raw30, ensure_ascii=False), encoding="utf-8")
     else:
         raw30 = json.loads(raw30_path.read_text(encoding="utf-8"))
@@ -269,7 +283,8 @@ def build_stock_rows(code: str, name: str, calendar: set[str] | None, raw_dir: P
     else:
         rawday = json.loads(rawday_path.read_text(encoding="utf-8"))
 
-    frame30 = add_common_features(bars_frame(raw30.get("points") or []))
+    points30 = raw30.get("points") if isinstance(raw30, dict) else raw30
+    frame30 = add_common_features(bars_frame(points30 or []))
     daily = daily_context_features(bars_frame(rawday.get("points") or []))
     # For daily context use the last completed daily bar strictly before the anchor date.
     daily_dates = daily["time"].str[:10].tolist()
@@ -396,17 +411,25 @@ def bisect_prior(dates: list[str], anchor_date: str) -> int | None:
 
 
 def main() -> None:
+    global SPLIT_RANGES
     parser = argparse.ArgumentParser()
     parser.add_argument("--codes", default="")
+    parser.add_argument("--universe-json", default="", help="JSON list of {code,name}; overrides --codes")
+    parser.add_argument("--split-profile", choices=sorted(SPLIT_PROFILES), default="pilot")
+    parser.add_argument("--full-minute", action="store_true", help="fetch the full ~1970-bar 30m history instead of 6M")
     parser.add_argument("--refresh-market", action="store_true")
     parser.add_argument("--intel-dir", default=str(STAGE0 / "intel_history"))
     parser.add_argument("--model-quant", default=str(STAGE0.parent / "stage1" / "model_quant" / "model_quant.jsonl"))
     parser.add_argument("--out-dir", default=str(STAGE0 / "dataset"))
     parser.add_argument("--raw-dir", default=str(STAGE0 / "raw_market"))
     args = parser.parse_args()
+    SPLIT_RANGES = SPLIT_PROFILES[args.split_profile]
 
     codes = STOCKS
-    if args.codes:
+    if args.universe_json:
+        raw_universe = json.loads(Path(args.universe_json).read_text(encoding="utf-8"))
+        codes = [(str(item["code"]), str(item["name"])) for item in raw_universe]
+    elif args.codes:
         wanted = {code.strip() for code in args.codes.split(",") if code.strip()}
         codes = [(code, name) for code, name in STOCKS if code in wanted]
     calendar, cal_source = aligner.load_calendar()
@@ -419,7 +442,9 @@ def main() -> None:
     for code, name in codes:
         print("build", code, name, flush=True)
         try:
-            rows = build_stock_rows(code, name, calendar, raw_dir, Path(args.intel_dir), model_quant, args.refresh_market)
+            rows = build_stock_rows(
+                code, name, calendar, raw_dir, Path(args.intel_dir), model_quant, args.refresh_market, full_minute=args.full_minute
+            )
         except Exception as exc:  # noqa: BLE001
             print(f"  ERROR {code}: {type(exc).__name__}: {exc}")
             continue
@@ -432,7 +457,9 @@ def main() -> None:
     frame.to_csv(out_dir / "stage0_samples.csv", index=False, encoding="utf-8-sig")
     summary = {
         "stocks": [{"code": c, "name": n} for c, n in codes],
+        "split_profile": args.split_profile,
         "split_ranges": SPLIT_RANGES,
+        "full_minute": bool(args.full_minute),
         "label": f"forward return over next {HORIZON_BARS} closed 30m bars (anchor close -> close of bar i+{HORIZON_BARS}); dir = ret>0",
         "window_hours": WINDOW_HOURS,
         "row_count": int(len(frame)),

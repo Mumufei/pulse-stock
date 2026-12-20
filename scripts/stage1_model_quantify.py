@@ -57,6 +57,10 @@ FEW_SHOT = [
 ]
 
 
+def load_jsonl(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
 def load_all_items(per_stock: int, seed: int, include_live: bool) -> list[dict]:
     by_stock: dict[str, list[dict]] = {}
     intel_dir = STAGE0 / "intel_history"
@@ -232,6 +236,7 @@ def main() -> None:
     parser.add_argument("--model-dir", default=str(STAGE1.parent / "models" / "Qwen2.5-1.5B-Instruct"))
     parser.add_argument("--out-dir", default=str(STAGE1 / "model_quant"))
     parser.add_argument("--per-stock", type=int, default=10)
+    parser.add_argument("--sample-input", default="", help="reuse an existing sample_input.jsonl instead of rebuilding the sample")
     parser.add_argument("--limit", type=int, default=0, help="0 = all selected")
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--max-new-tokens", type=int, default=120)
@@ -242,13 +247,17 @@ def main() -> None:
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    sample = load_all_items(args.per_stock, args.seed, not args.no_live)
+    if args.sample_input:
+        sample = load_jsonl(Path(args.sample_input))
+    else:
+        sample = load_all_items(args.per_stock, args.seed, not args.no_live)
     if args.limit:
         sample = sample[: args.limit]
     sample_path = out_dir / "sample_input.jsonl"
-    with sample_path.open("w", encoding="utf-8") as handle:
-        for item in sample:
-            handle.write(json.dumps(item, ensure_ascii=False) + "\n")
+    if not args.sample_input:
+        with sample_path.open("w", encoding="utf-8") as handle:
+            for item in sample:
+                handle.write(json.dumps(item, ensure_ascii=False) + "\n")
     print(f"sample size: {len(sample)} -> {sample_path}", flush=True)
 
     valid_path = out_dir / "model_quant.jsonl"
@@ -310,6 +319,8 @@ def main() -> None:
                 if record is None:
                     error_handle.write(json.dumps({"content_hash": item.get("content_hash"), "status": status, "raw": raw_text[:1000]}, ensure_ascii=False) + "\n")
                 else:
+                    record["model_id"] = args.model_id
+                    record["model_dir"] = str(model_dir)
                     valid_handle.write(json.dumps(record, ensure_ascii=False) + "\n")
             valid_handle.flush()
             error_handle.flush()

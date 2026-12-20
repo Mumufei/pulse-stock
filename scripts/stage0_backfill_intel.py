@@ -230,10 +230,14 @@ def main() -> None:
     parser.add_argument("--out", default=str(Path(__file__).resolve().parents[2] / "stage0" / "intel_history"))
     parser.add_argument("--max-pages", type=int, default=30)
     parser.add_argument("--codes", default="")
+    parser.add_argument("--universe-json", default="", help="JSON list of {code,name}; overrides the built-in stock list")
     parser.add_argument("--no-cninfo", action="store_true")
     args = parser.parse_args()
     codes = DEFAULT_STOCKS
-    if args.codes:
+    if args.universe_json:
+        raw_universe = json.loads(Path(args.universe_json).read_text(encoding="utf-8"))
+        codes = [(str(item["code"]), str(item["name"])) for item in raw_universe]
+    elif args.codes:
         wanted = {code.strip() for code in args.codes.split(",") if code.strip()}
         codes = [(code, name) for code, name in DEFAULT_STOCKS if code in wanted]
     asyncio.run(backfill(codes, parse_day(args.start), parse_day(args.end), Path(args.out), args.max_pages, not args.no_cninfo))
