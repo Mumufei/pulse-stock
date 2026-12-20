@@ -56,6 +56,36 @@ FEW_SHOT = [
     },
 ]
 
+TEACHER_SYSTEM_PROMPT = """你是A股场外情报量化器。只根据输入的标题和正文判断，不编造事实。只输出一个JSON对象（不要代码块、不要解释），字段固定为：
+event_type：选最直接、最主要的一个事件类型：
+- EARNINGS：财报、业绩预告/快报、营收/利润数据
+- ORDER_CONTRACT：中标、签订合同/订单、战略合作协议
+- CAPEX_CAPACITY：产能扩张、项目投资/建设、设备采购
+- FINANCING：公司自身融资行为（定增、配股、可转债、发债、银行授信、贷款等）；不要把市场资金流入/流出、主力资金流向、行业资金榜当成FINANCING
+- SHAREHOLDER：股东增持/减持、股权转让、控制权变动
+- DIVIDEND_BUYBACK：分红、派息、回购
+- REGULATION_RISK：立案、监管处罚、问询、诉讼、退市风险、违规；不要把普通行情下跌或资金流出当成REGULATION_RISK
+- POLICY_INDUSTRY：行业政策、补贴、产业规划（非单一公司事件）
+- RESEARCH_RATING：券商研报、评级、目标价
+- OTHER：行情/板块涨跌、资金流向榜、观点评论、没有明确公司事件的内容
+其余字段：polarity_score（-1到1，利好为正）、impact_intensity（0到1）、confidence（0到1）、half_life_hours（8到720）、evidence_span（不超过40字，必须逐字摘自本次输入，不能使用示例中的文字）。"""
+
+TEACHER_FEW_SHOT = FEW_SHOT + [
+    {
+        "role": "user",
+        "content": "标题：食品饮料行业资金流出榜：贵州茅台等5股净流出超亿元\n正文：行业资金流向数据显示，食品饮料行业主力资金净流出，贵州茅台等5股净流出超亿元。",
+    },
+    {
+        "role": "assistant",
+        "content": '{"event_type":"OTHER","polarity_score":-0.3,"impact_intensity":0.25,"confidence":0.8,"half_life_hours":24,"evidence_span":"行业资金流出榜"}',
+    },
+]
+
+PROMPT_CONFIG = {
+    "v2": (SYSTEM_PROMPT, FEW_SHOT),
+    "teacher-v3": (TEACHER_SYSTEM_PROMPT, TEACHER_FEW_SHOT),
+}
+
 
 def load_jsonl(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -125,7 +155,7 @@ def load_all_items(per_stock: int, seed: int, include_live: bool) -> list[dict]:
     return unique
 
 
-def build_messages(item: dict) -> list[dict]:
+def build_messages(item: dict, prompt_version: str = "v2") -> list[dict]:
     content = str(item.get("clean_content") or item.get("raw_content") or "").strip()
     content = re.sub(r"\s+", " ", content)
     limit = 700 if item.get("content_kind") == "full_text" else 400
@@ -133,7 +163,8 @@ def build_messages(item: dict) -> list[dict]:
         content = content[:limit] + "…"
     title = str(item.get("title") or "").strip()
     user_text = f"标题：{title}\n正文：{content or '（无正文，仅标题）'}"
-    return [{"role": "system", "content": SYSTEM_PROMPT}] + FEW_SHOT + [{"role": "user", "content": user_text}]
+    system_prompt, few_shot = PROMPT_CONFIG[prompt_version]
+    return [{"role": "system", "content": system_prompt}] + few_shot + [{"role": "user", "content": user_text}]
 
 
 def parse_json_output(text: str) -> dict | None:
@@ -237,9 +268,11 @@ def main() -> None:
     parser.add_argument("--out-dir", default=str(STAGE1 / "model_quant"))
     parser.add_argument("--per-stock", type=int, default=10)
     parser.add_argument("--sample-input", default="", help="reuse an existing sample_input.jsonl instead of rebuilding the sample")
+    parser.add_argument("--prompt-version", choices=sorted(PROMPT_CONFIG), default="v2")
     parser.add_argument("--limit", type=int, default=0, help="0 = all selected")
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--max-new-tokens", type=int, default=120)
+    parser.add_argument("--load-in-4bit", action="store_true", help="load with bitsandbytes NF4 (for 14B+ teachers)")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--no-live", action="store_true")
     parser.add_argument("--model-id", default="Qwen/Qwen2.5-1.5B-Instruct")
@@ -285,10 +318,27 @@ def main() -> None:
         tokenizer.pad_token = tokenizer.eos_token
     tokenizer.padding_side = "left"
     dtype = torch.bfloat16 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else torch.float16
-    try:
-        model = AutoModelForCausalLM.from_pretrained(str(model_dir), dtype=dtype, device_map="auto", trust_remote_code=True)
-    except TypeError:
-        model = AutoModelForCausalLM.from_pretrained(str(model_dir), torch_dtype=dtype, device_map="auto", trust_remote_code=True)
+    if args.load_in_4bit:
+        from transformers import BitsAndBytesConfig
+
+        quantization_config = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_use_double_quant=True,
+            bnb_4bit_compute_dtype=dtype,
+        )
+        model = AutoModelForCausalLM.from_pretrained(
+            str(model_dir),
+            quantization_config=quantization_config,
+            device_map="auto",
+            trust_remote_code=True,
+        )
+        print("quantization: 4-bit NF4 (bitsandbytes)", flush=True)
+    else:
+        try:
+            model = AutoModelForCausalLM.from_pretrained(str(model_dir), dtype=dtype, device_map="auto", trust_remote_code=True)
+        except TypeError:
+            model = AutoModelForCausalLM.from_pretrained(str(model_dir), torch_dtype=dtype, device_map="auto", trust_remote_code=True)
     model.eval()
     device = next(model.parameters()).device
     print("device:", device, "dtype:", dtype, flush=True)
@@ -299,7 +349,7 @@ def main() -> None:
             batch = pending[start_idx:start_idx + batch_size]
             prompts = []
             for item in batch:
-                messages = build_messages(item)
+                messages = build_messages(item, args.prompt_version)
                 prompts.append(tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True))
             encoded = tokenizer(prompts, return_tensors="pt", padding=True, truncation=True, max_length=4096).to(device)
             started = time.time()
@@ -321,6 +371,7 @@ def main() -> None:
                 else:
                     record["model_id"] = args.model_id
                     record["model_dir"] = str(model_dir)
+                    record["prompt_version"] = args.prompt_version
                     valid_handle.write(json.dumps(record, ensure_ascii=False) + "\n")
             valid_handle.flush()
             error_handle.flush()

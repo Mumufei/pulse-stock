@@ -201,25 +201,53 @@ async def fetch_cninfo(code: str, name: str, start: datetime, end: datetime) -> 
     return out
 
 
-async def backfill(codes: list[tuple[str, str]], start: datetime, end: datetime, out_dir: Path, max_pages: int, include_cninfo: bool) -> None:
+async def backfill(
+    codes: list[tuple[str, str]],
+    start: datetime,
+    end: datetime,
+    out_dir: Path,
+    max_pages: int,
+    include_cninfo: bool,
+    concurrency: int = 1,
+    resume: bool = False,
+) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     summary = {"start": start.isoformat(), "end": end.isoformat(), "stocks": {}}
-    for code, name in codes:
-        print(f"backfill {code} {name} ...", flush=True)
-        em_items = await fetch_eastmoney(code, name, start, end, max_pages)
-        cn_items = await fetch_cninfo(code, name, start, end) if include_cninfo else []
-        items = em_items + cn_items
-        path = out_dir / f"{code}.jsonl"
-        with path.open("w", encoding="utf-8") as handle:
-            for item in items:
-                handle.write(json.dumps(item, ensure_ascii=False) + "\n")
+    semaphore = asyncio.Semaphore(max(1, concurrency))
+
+    async def process_one(code: str, name: str) -> tuple[str, str, int, int, str | None]:
+        async with semaphore:
+            path = out_dir / f"{code}.jsonl"
+            if resume and path.exists() and path.stat().st_size > 0:
+                items = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+                em_count = sum(1 for item in items if item.get("source") == "eastmoney_news")
+                cn_count = sum(1 for item in items if item.get("source") == "cninfo")
+                print(f"skip existing {code} {name}: {len(items)} items", flush=True)
+                return code, name, em_count, cn_count, None
+            print(f"backfill {code} {name} ...", flush=True)
+            try:
+                em_items = await fetch_eastmoney(code, name, start, end, max_pages)
+                cn_items = await fetch_cninfo(code, name, start, end) if include_cninfo else []
+                items = em_items + cn_items
+                with path.open("w", encoding="utf-8") as handle:
+                    for item in items:
+                        handle.write(json.dumps(item, ensure_ascii=False) + "\n")
+                print(f"  -> {code} news {len(em_items)}, cninfo {len(cn_items)}", flush=True)
+                return code, name, len(em_items), len(cn_items), None
+            except Exception as exc:  # noqa: BLE001
+                print(f"  ERROR {code}: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
+                return code, name, 0, 0, f"{type(exc).__name__}: {str(exc)[:200]}"
+
+    results = await asyncio.gather(*(process_one(code, name) for code, name in codes))
+    for code, name, em_count, cn_count, error in results:
         summary["stocks"][code] = {
             "name": name,
-            "eastmoney_news": len(em_items),
-            "cninfo": len(cn_items),
-            "total": len(items),
+            "eastmoney_news": em_count,
+            "cninfo": cn_count,
+            "total": em_count + cn_count,
         }
-        print(f"  -> news {len(em_items)}, cninfo {len(cn_items)}", flush=True)
+        if error:
+            summary["stocks"][code]["error"] = error
     (out_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
@@ -231,6 +259,8 @@ def main() -> None:
     parser.add_argument("--max-pages", type=int, default=30)
     parser.add_argument("--codes", default="")
     parser.add_argument("--universe-json", default="", help="JSON list of {code,name}; overrides the built-in stock list")
+    parser.add_argument("--concurrency", type=int, default=1)
+    parser.add_argument("--resume", action="store_true", help="skip stocks that already have a non-empty JSONL")
     parser.add_argument("--no-cninfo", action="store_true")
     args = parser.parse_args()
     codes = DEFAULT_STOCKS
@@ -240,7 +270,18 @@ def main() -> None:
     elif args.codes:
         wanted = {code.strip() for code in args.codes.split(",") if code.strip()}
         codes = [(code, name) for code, name in DEFAULT_STOCKS if code in wanted]
-    asyncio.run(backfill(codes, parse_day(args.start), parse_day(args.end), Path(args.out), args.max_pages, not args.no_cninfo))
+    asyncio.run(
+        backfill(
+            codes,
+            parse_day(args.start),
+            parse_day(args.end),
+            Path(args.out),
+            args.max_pages,
+            not args.no_cninfo,
+            concurrency=args.concurrency,
+            resume=args.resume,
+        )
+    )
 
 
 if __name__ == "__main__":
