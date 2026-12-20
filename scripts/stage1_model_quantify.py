@@ -84,6 +84,10 @@ TEACHER_FEW_SHOT = FEW_SHOT + [
 PROMPT_CONFIG = {
     "v2": (SYSTEM_PROMPT, FEW_SHOT),
     "teacher-v3": (TEACHER_SYSTEM_PROMPT, TEACHER_FEW_SHOT),
+    # Student prompt: keep the teacher-v3 event definitions, but drop the
+    # few-shot examples so a 1024-token training sequence keeps almost all
+    # input content.  The student learns the JSON format from 3k SFT targets.
+    "student-v1": (TEACHER_SYSTEM_PROMPT, []),
 }
 
 
@@ -273,6 +277,7 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--max-new-tokens", type=int, default=120)
     parser.add_argument("--load-in-4bit", action="store_true", help="load with bitsandbytes NF4 (for 14B+ teachers)")
+    parser.add_argument("--lora-adapter", default="", help="optional PEFT adapter directory for a LoRA student")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--no-live", action="store_true")
     parser.add_argument("--model-id", default="Qwen/Qwen2.5-1.5B-Instruct")
@@ -339,6 +344,11 @@ def main() -> None:
             model = AutoModelForCausalLM.from_pretrained(str(model_dir), dtype=dtype, device_map="auto", trust_remote_code=True)
         except TypeError:
             model = AutoModelForCausalLM.from_pretrained(str(model_dir), torch_dtype=dtype, device_map="auto", trust_remote_code=True)
+    if args.lora_adapter:
+        from peft import PeftModel
+
+        model = PeftModel.from_pretrained(model, args.lora_adapter)
+        print(f"loaded LoRA adapter: {args.lora_adapter}", flush=True)
     model.eval()
     device = next(model.parameters()).device
     print("device:", device, "dtype:", dtype, flush=True)
@@ -372,6 +382,8 @@ def main() -> None:
                     record["model_id"] = args.model_id
                     record["model_dir"] = str(model_dir)
                     record["prompt_version"] = args.prompt_version
+                    if args.lora_adapter:
+                        record["lora_adapter"] = args.lora_adapter
                     valid_handle.write(json.dumps(record, ensure_ascii=False) + "\n")
             valid_handle.flush()
             error_handle.flush()
