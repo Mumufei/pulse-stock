@@ -42,6 +42,14 @@ Step 3 PPT 对「行情/交易日历整理」和「收益、波动、上涨占�
 - **验证快照（贵州茅台 600519，2026-12-18 11:30，48 小时）**：30 条库存情报 → 时间可用 6 条（晚于锚点 10 条、早于窗口 14 条）→ 相关性过滤剔除 2 条、跨源去重 0 条 → 最终 4 条；`S_ext=0.7135`、`I_ext=0.5248`、`D_ext=0.5742`，`Z_in=0.3893`、`Z_ext=0.1903`、`CSI=64.1`，结论“偏多”；三项时间断言全部通过。报告见 `doc/phase4_analysis_600519.md`，截图见 `artifacts/phase4-analysis.png`。
 - **30 分钟历史**：为计算 30m MA60/MA20 等指标，`/kline` 的 30m 周期额外支持 `1M/3M/6M` 范围（其他分钟周期仍为 1D/5D）。
 
+## 阶段 0 / 1 研究底座（离线，尚未替换线上量化）
+
+在不改变现有规则版主链路的前提下，仓库新增了一条可复现的研究管线：
+
+- **阶段 0（数据与评测底座）**：`scripts/stage0_backfill_intel.py` 回补历史新闻/公告；`scripts/stage0_build_dataset.py` 生成 8 只股票、800 行的 30m/11:30 锚点样本表（标签为未来 40 根 30m bar 收益、方向与实现波动，train/valid/test 时间切分并留禁运间隔）；`scripts/stage0_baseline_metrics.py` 固化规则分数与 Ridge 基线。
+- **阶段 1（文本量化模型化）**：`scripts/stage1_model_quantify.py` 用本地 Qwen2.5-1.5B-Instruct 离线抽取 `event_type/polarity_score/impact_intensity/confidence/half_life_hours/evidence_span`，按 `content_hash` 缓存，带 schema 校验、截断修复与证据核验；`scripts/stage1_eval_model.py` 与规则版在 107 条样本上对比。模型质量目前不足以直接替换 `rule-v1`，线上仍使用规则版，模型结果作为研究特征写入阶段 0 样本表。
+- 数据与模型产物默认位于仓库外的 `../stage0`、`../stage1`；总报告见 [`doc/stage0_stage1_report.md`](doc/stage0_stage1_report.md)。
+
 ## 本地部署（单端口）
 
 需要 Node.js 18+ 与 Python 3.11+（AkShare 1.20.78 要求 Python ≥ 3.11.5）。
