@@ -12,18 +12,22 @@ BASE = Path("/cold_disk/gaolinfei/pulse-stock")
 KIT = BASE / "third_party/KiT"
 DATASET = BASE / "data/stage0_full/dataset_model/stage0_samples.csv"
 OUT_DIR = BASE / "data/stage0_full/dataset_model/kit_stats"
+DEFAULT_INSTRUMENTS = KIT / "data_stage0/instruments.json"
+DEFAULT_EXTRA_MARKET = BASE / "data/stage0_full/kit_30m_extra"
 sys.path.insert(0, str(KIT))
 from kit_v1.data.calendar import load_trading_days  # noqa: E402
 from kit_v1.data.normalize import load_stats  # noqa: E402
 from kit_v1.infer import denormalize_paths, flow_sample, load_model_and_config, prepare_inference_window  # noqa: E402
 
 
-def build_eligible():
+def build_eligible(extra_market_dir=None):
     df = pd.read_csv(DATASET, usecols=["stock_code", "anchor_date", "split"], dtype={"stock_code": str})
     df["key"] = df["stock_code"].map(lambda c: c + (".SH" if c.startswith(("600", "601", "603", "688")) else ".SZ"))
     frames = {}
     for key in df["key"].unique():
         p = KIT / "data_stage0/ashare/30m" / f"{key}.parquet"
+        if not p.exists() and extra_market_dir is not None:
+            p = Path(extra_market_dir) / f"{key}.parquet"
         if p.exists():
             frames[key] = pd.DatetimeIndex(pd.read_parquet(p, columns=["datetime"])["datetime"])
     rows = []
@@ -46,11 +50,13 @@ def main():
     ap.add_argument("--chunk", type=int, default=48)
     ap.add_argument("--out", type=Path, default=OUT_DIR)
     ap.add_argument("--stride", type=int, default=1, help="take every Nth unique anchor within each split")
+    ap.add_argument("--instruments", type=Path, default=DEFAULT_INSTRUMENTS)
+    ap.add_argument("--extra-market-dir", type=Path, default=DEFAULT_EXTRA_MARKET)
     args = ap.parse_args()
     i, n = (int(x) for x in args.shard.split("/"))
     args.out.mkdir(parents=True, exist_ok=True)
 
-    eligible = build_eligible()
+    eligible = build_eligible(args.extra_market_dir)
     eligible.to_csv(args.out / "kit_eligible_rows.csv", index=False)
     anchors = []
     for _, group in eligible.groupby("split"):
@@ -59,7 +65,7 @@ def main():
     anchors = [a for k, a in enumerate(anchors) if k % n == i]
     print(json.dumps({"shard": args.shard, "eligible_anchors": len(anchors), "cases": int((eligible["anchor_date"].isin(anchors)).sum()), "paths": args.paths, "steps": args.steps}), flush=True)
 
-    instruments = json.loads((KIT / "data_stage0/instruments.json").read_text(encoding="utf-8"))
+    instruments = json.loads(Path(args.instruments).read_text(encoding="utf-8"))
     stats = load_stats(KIT / "data_stage0/stats.json")
     tdays = load_trading_days(KIT / "data_stage0/trade_dates.csv")
     devices = [torch.device("cuda:0")]
@@ -67,7 +73,10 @@ def main():
     model.to(devices[0]).eval()
     frames = {}
     for key in eligible["key"].unique():
-        frames[key] = pd.read_parquet(KIT / "data_stage0/ashare/30m" / f"{key}.parquet")
+        p = KIT / "data_stage0/ashare/30m" / f"{key}.parquet"
+        if not p.exists():
+            p = args.extra_market_dir / f"{key}.parquet"
+        frames[key] = pd.read_parquet(p)
     out_path = args.out / f"kit_stats_shard_{i}_of_{n}.jsonl"
     t0 = time.time()
     written = 0
