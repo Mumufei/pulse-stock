@@ -106,7 +106,7 @@ def main():
             feats = denormalize_paths(paths, "ashare", "30m", stats, c=cfg.data.soft_clip_c).astype(np.float64)
             r = feats[..., 0] + feats[..., 1]                    # [B,K,Lh]
             terminal = r.sum(axis=2)                             # [B,K]
-            q05, q50, q95 = np.quantile(terminal, [0.05, 0.5, 0.95], axis=1)
+            q05, q25, q50, q75, q95 = np.quantile(terminal, [0.05, 0.25, 0.5, 0.75, 0.95], axis=1)
             rv = r.std(axis=2, ddof=1).mean(axis=1) if r.shape[2] > 1 else np.zeros(len(terminal))
             for bi, (row, _) in enumerate(wins):
                 f.write(json.dumps({
@@ -117,7 +117,9 @@ def main():
                     "kit_ret_std": float(terminal[bi].std(ddof=1)),
                     "kit_p_up": float((terminal[bi] > 0).mean()),
                     "kit_q05": float(q05[bi]),
+                    "kit_q25": float(q25[bi]),
                     "kit_q50": float(q50[bi]),
+                    "kit_q75": float(q75[bi]),
                     "kit_q95": float(q95[bi]),
                     "kit_realized_vol": float(rv[bi]),
                     "kit_n_paths": args.paths,

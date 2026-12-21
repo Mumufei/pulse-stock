@@ -86,6 +86,21 @@ P_fusion = sigmoid(vol_gate × (Z_in + Z_ext))
 - 当前结果更像**单次 test 窗口效应**，不像是稳定可上线的信号；
 - **没有证据支持“多模态融合稳定优于单模态”**。
 
+### PPT 第 13 页 f_in / f_ext 后融合检查
+
+按课件第 13 页，用：
+
+- `f_in`：KiT 7 个统计 + q_spread/q_skew 代理 + 最近跳空 + 成交量比 + 5-bar 收益
+- `f_ext`：模型文本 S/I/D、条数、覆盖率
+
+做一个 Ridge 后融合；valid 选 alpha，滚动用最后一窗做内部验证。
+
+| 模型 | test RankIC | 滚动 RankIC | 滚动 AUC |
+|---|---:|---:|---:|
+| f_in + f_ext Ridge | 0.0543 | 0.0012 | 0.4936 |
+
+f_in/f_ext 后融合也没有在滚动中给出正信号。
+
 ### 概率校准检查
 
 公式版 P_fusion 在 valid 上做 Platt 校准，test 保持不动：
@@ -101,8 +116,8 @@ P_fusion = sigmoid(vol_gate × (Z_in + Z_ext))
 
 本轮没有完成、但上线前仍需要：
 
-1. **K=16**：当前严格路线仍是 K=8、steps=4；
-2. **q25/q75**：当前只存了 q05/q50/q95，没有 q25/q75；
+1. **K=16**：当前严格路线仍是 K=8、steps=4；KiT runner 已支持后续补 q25/q75，但测试 GPU 都被占用，尚未重跑；
+2. **q25/q75**：当前只存了 q05/q50/q95；代码已改为会输出 q25/q75，待 GPU 空闲后重跑；
 3. **完整路径形状**：没有真实路径级最大回撤/偏度；
 4. **300 只覆盖**：仍只有 187/300，113 只在 KiT instrument 表中缺失；
 5. **f_in 的完整课件口径**：当前公式使用 KiT 的均值/波动/P_up，未包含课件提到的最近跳空、成交量等 f_in 项；
@@ -134,6 +149,7 @@ P_fusion = sigmoid(vol_gate × (Z_in + Z_ext))
 
 - 冻结快照：`output/frozen_step4_v1/`
 - 公式/滚动指标：`output/stage0_full_model/step4_route1_preonline.json`
+- f_in/f_ext 检查：`output/stage0_full_model/step4_fin_postfusion.json`
 - 校准检查：`output/stage0_full_model/step4_route1_calibration.json`
 - 缺失 KiT instrument 名单：`output/stage0_full_model/missing_kit_instruments.csv`
 - 上线前清单：`output/step4_route1_preonline_manifest.json`
