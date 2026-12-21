@@ -66,12 +66,25 @@ P_fusion = sigmoid(vol_gate × (Z_in + Z_ext))
 | 公式 R | −0.0013 | −0.0070 | 0.5429 | 0.2936 |
 | R-only A rank 融合 | **0.0097** | 0.0444 | 0.5047 | 不适用（rank 分） |
 
+### 滚动模态消融（PPT 第 13 页）
+
+| 模型 | 新闻 only | KiT only | 两者都用 |
+|---|---:|---:|---:|
+| 公式版滚动 RankIC | −0.0319 | +0.0090 | −0.0013 |
+| rank 融合滚动 RankIC | **+0.0305** | −0.0288 | +0.0097 |
+
+这里也没有出现“两者都用稳定优于单独使用”：
+- rank 融合里，新闻单独 0.0305 反而高于两者都用 0.0097；
+- 公式版里，KiT 单独 0.0090 高于两者都用 −0.0013；
+- 滚动 AUC：公式版两者 0.5434，rank 两者 0.5047。
+
 关键结论：
 
 - 冻结候选在单次 test 上的 0.1435 没有在滚动验证中复现；
 - 滚动 RankIC 只有 0.0097，AUC 0.5047，基本接近随机；
 - 公式版滚动 RankIC 为负，AUC 0.543 只是略高于随机；
-- 当前结果更像**单次 test 窗口效应**，不像是稳定可上线的信号。
+- 当前结果更像**单次 test 窗口效应**，不像是稳定可上线的信号；
+- **没有证据支持“多模态融合稳定优于单模态”**。
 
 ## 4. 未补齐项
 
@@ -110,5 +123,6 @@ P_fusion = sigmoid(vol_gate × (Z_in + Z_ext))
 
 - 冻结快照：`output/frozen_step4_v1/`
 - 公式/滚动指标：`output/stage0_full_model/step4_route1_preonline.json`
+- 样例综合报告：`output/step4_route1_sample_report.md`
 - 脚本：`work/deepseek/amis/scripts/stage0_step4_route1.py`
 - 本报告：`docs/step4-route1-preonline-report.md`
