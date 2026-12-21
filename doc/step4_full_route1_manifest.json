@@ -1,0 +1,70 @@
+{
+  "version": "step4-full-route1-v1",
+  "date": "2026-12-21",
+  "status": "full route 1 completed; online gate NOT passed",
+  "online_status": "pulse-stock online remains rule-v1",
+  "no_stage5": true,
+  "data": {
+    "stocks": 300,
+    "rows": 9252,
+    "anchors": 33,
+    "train": 3876,
+    "valid": 2384,
+    "test": 2992,
+    "kit_paths": 16,
+    "kit_steps": 4,
+    "has_q25": true,
+    "has_q75": true,
+    "native_instruments": 187,
+    "fallback_instruments": 113
+  },
+  "route": "Step 4 route 1: decision-level post-fusion (KiT stats + text)",
+  "formula": {
+    "z_in": "1.5*kit_ret_mean/(kit_realized_vol*sqrt(40)+1e-9) + 2.0*(kit_p_up-0.5)",
+    "z_ext": "0.8*S_ext*I_ext/(1+D_ext)",
+    "vol_gate": "1/(1+max(0, kit_realized_vol/train_median-1))",
+    "p_fusion": "sigmoid(vol_gate*(z_in+z_ext))"
+  },
+  "best_full_route1": {
+    "name": "PPT formula version",
+    "valid_rank_ic": 0.0887,
+    "test_rank_ic": 0.0411,
+    "rolling_rank_ic": 0.0358,
+    "valid_auc": 0.5751,
+    "test_auc": 0.5784,
+    "rolling_auc": 0.5535,
+    "calibrated_test_brier": 0.2426,
+    "calibrated_test_auc": 0.5784
+  },
+  "postfusion": {
+    "ridge": {"test_rank_ic": 0.0538, "rolling_rank_ic": -0.0098},
+    "hgb": {"test_rank_ic": -0.0997, "rolling_rank_ic": -0.0879}
+  },
+  "fallback_check": {
+    "native_187_test_rank_ic": 0.0152,
+    "fallback_113_test_rank_ic": 0.0510
+  },
+  "frozen_baseline": {
+    "name": "R-only A + R+T+K equal rank fusion (187-stock native)",
+    "tag": "freeze-step4-v1-20261221",
+    "test_rank_ic": 0.1435,
+    "rolling_rank_ic": 0.0097,
+    "rolling_auc": 0.5047
+  },
+  "preonline": {
+    "module": "backend/app/route1_preonline.py",
+    "router": "backend/app/route1_preonline_api.py (not mounted)",
+    "api_contract": "docs/step4-route1-api-contract.md"
+  },
+  "known_limitations": [
+    "113/300 stocks use unknown-instrument fallback",
+    "K=16 but steps=4; the PPT default path count is met, step count lower",
+    "test/rolling signal is positive but below deploy threshold",
+    "no online API mount, feature cache, or frontend mapping",
+    "no stage 5 trading/backtest"
+  ],
+  "reports": [
+    "docs/step4-full-route1-300-report.md",
+    "docs/step4-route1-preonline-report.md"
+  ]
+}
