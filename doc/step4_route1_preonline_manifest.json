@@ -1,0 +1,58 @@
+{
+  "version": "step4-route1-preonline-v1",
+  "freeze_tag": "freeze-step4-v1-20261221",
+  "preonline_tag": "step4-preonline-v1-20261221",
+  "status": "pre-online gate NOT passed",
+  "online_status": "pulse-stock online remains rule-v1",
+  "route": "Step 4 route 1: decision-level post-fusion (KiT stats + text)",
+  "formula": {
+    "z_in": "1.5*kit_ret_mean/(kit_realized_vol*sqrt(40)+1e-9) + 2.0*(kit_p_up-0.5)",
+    "z_ext": "0.8*S_ext*I_ext/(1+D_ext)",
+    "vol_gate": "1/(1+max(0, kit_realized_vol/train_median-1))",
+    "p_fusion": "sigmoid(vol_gate*(z_in+z_ext))"
+  },
+  "frozen_candidate": {
+    "name": "R-only A + R+T+K equal rank fusion",
+    "features": {
+      "R": 18,
+      "T": 6,
+      "K": 7
+    },
+    "single_test_rank_ic": 0.1435,
+    "single_test_auc": 0.5624,
+    "rolling_rank_ic": 0.0097,
+    "rolling_auc": 0.5047
+  },
+  "formula_test": {
+    "rule_text_rank_ic": -0.0124,
+    "model_text_rank_ic": -0.014,
+    "model_text_brier": 0.2978,
+    "platt_test_brier": 0.2480,
+    "platt_test_auc": 0.5410
+  },
+  "coverage": {
+    "stocks": 187,
+    "target_stocks": 300,
+    "missing_instruments": 113,
+    "test_rows": 1869,
+    "test_windows": 10,
+    "rolling_test_windows": 21
+  },
+  "known_gaps": [
+    "KiT 16 paths not rerun; current strict route is K=8/S=4",
+    "q25/q75 not stored",
+    "full path-level drawdown/skew not stored",
+    "113/300 stocks lack KiT instruments",
+    "f_in recent jump/volume not in the formula version",
+    "P_fusion calibration only checked, not selected",
+    "no pre-online inference API / feature cache / frontend mapping",
+    "online stage 4 remains rule-v1"
+  ],
+  "required_before_online": [
+    "pass rolling and holdout gate",
+    "resolve or explicitly accept KiT coverage",
+    "complete K=16 and q25/q75 if the course requires exact defaults",
+    "finalize probability calibration and threshold",
+    "implement API/feature cache and shadow/staging test"
+  ]
+}

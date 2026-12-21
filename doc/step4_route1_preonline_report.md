@@ -86,6 +86,17 @@ P_fusion = sigmoid(vol_gate × (Z_in + Z_ext))
 - 当前结果更像**单次 test 窗口效应**，不像是稳定可上线的信号；
 - **没有证据支持“多模态融合稳定优于单模态”**。
 
+### 概率校准检查
+
+公式版 P_fusion 在 valid 上做 Platt 校准，test 保持不动：
+
+| 版本 | valid Brier | test Brier | test AUC | test 平均概率 |
+|---|---:|---:|---:|---:|
+| 原始 P_fusion | 0.2724 | 0.2978 | 0.5410 | 约 0.447 |
+| Platt 校准 | 0.2393 | **0.2480** | 0.5410 | 0.4758 |
+
+校准改善了 Brier，但没有改变排序能力（test RankIC 仍为负，AUC 约 0.541）。因此只能说明“概率数值可以校准”，不能说模型有正信号。
+
 ## 4. 未补齐项
 
 本轮没有完成、但上线前仍需要：
@@ -123,6 +134,9 @@ P_fusion = sigmoid(vol_gate × (Z_in + Z_ext))
 
 - 冻结快照：`output/frozen_step4_v1/`
 - 公式/滚动指标：`output/stage0_full_model/step4_route1_preonline.json`
+- 校准检查：`output/stage0_full_model/step4_route1_calibration.json`
+- 缺失 KiT instrument 名单：`output/stage0_full_model/missing_kit_instruments.csv`
+- 上线前清单：`output/step4_route1_preonline_manifest.json`
 - 样例综合报告：`output/step4_route1_sample_report.md`
 - 脚本：`work/deepseek/amis/scripts/stage0_step4_route1.py`
 - 本报告：`docs/step4-route1-preonline-report.md`
