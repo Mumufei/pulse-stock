@@ -1,6 +1,6 @@
 \documentclass[10pt]{article}
 
-% 沿用课程报告模板的版式与字体（与阶段三报告一致）。
+% 沿用课程阶段一至阶段三报告的版式与字体。
 \usepackage[a4paper,left=2.0cm,right=2.0cm,top=2.0cm,bottom=2.0cm]{geometry}
 \usepackage[UTF8,fontset=none]{ctex}
 \usepackage{fontspec}
@@ -10,24 +10,26 @@
 \usepackage{amsmath,amssymb}
 \setmainfont{Palatino Linotype.ttf}[Path=report_assets/,AutoFakeBold=1.5]
 \setCJKmainfont{SimSun.ttf}[Path=report_assets/,AutoFakeBold=2]
+\setCJKmonofont{SimSun.ttf}[Path=report_assets/]
 \setCJKfamilyfont{kai}{SimSun.ttf}[Path=report_assets/]
 \renewcommand{\emph}[1]{{\CJKfamily{kai}#1}}
 \hypersetup{colorlinks=true,urlcolor=blue,linkcolor=black}
 \urlstyle{same}
 \setlength{\parindent}{2em}
 \setlength{\parskip}{0pt}
-\renewcommand{\arraystretch}{1.08}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\arraystretch}{1.05}
 \makeatletter
 \renewcommand{\section}{\@startsection{section}{1}{\z@}{5pt}{2pt}{\normalfont\normalsize\bfseries}}
 \makeatother
 
-\newcommand{\experiName}{A 股场内外信息的时间对齐与融合研判}
+\newcommand{\experiName}{A 股场内外信息的完整时间对齐与决策级融合}
 \newcommand{\supervisor}{李润楠}
 \newcommand{\name}{高林飞}
 \newcommand{\studentNum}{2026111778}
 \newcommand{\dateYear}{2026}
 \newcommand{\dateMonth}{12}
-\newcommand{\dateDay}{20}
+\newcommand{\dateDay}{21}
 
 \begin{document}
 \thispagestyle{plain}
@@ -47,85 +49,100 @@
 \end{center}
 \vspace{0.2em}
 \begin{center}
-  {\Large \bfseries 阶段四：场内外信息的时间对齐、文本量化与综合研判}\\[2pt]
-  {\small 30 分钟 11:30 锚点 · 规则版文本抽取 · 可追溯特征快照与自动报告}
+  {\Large \bfseries 阶段四：从时间对齐到完整思路一}\\[2pt]
+  {\small 300 只 A 股 · KiT K=16/q25/q75 · 完整 f\_in/f\_ext · 公式版与后融合对照}
 \end{center}
 \vspace{-0.1em}
 \begin{center}
 \begin{minipage}{0.94\textwidth}\small
 \noindent\textbf{摘要}\quad
-阶段二已接入真实场外文本、阶段三已接入真实行情，但两类数据尚未在统一时间轴上对齐，也没有情感与事件量化。本文在 Pulse 系统中实现阶段四的保底路线：以 A 股 30 分钟 K 线的交易日 11:30 为决策锚点（anchor），对所有情报按保守的 \texttt{available\_at} 规则裁剪（盘前归 09:30、午间归 13:00、盘后与周末顺延至下一交易日、巨潮公告按 T+1），K 线只取截至 11:30 已收盘的 bar；对单条情报以词表与事件规则输出事件类型、极性 $\in[-1,1]$、影响强度、置信度、半衰期和原文证据，再以时间衰减加权聚合为 $S_{\mathrm{ext}}$（整体情绪）、$I_{\mathrm{ext}}$（事件影响）、$D_{\mathrm{ext}}$（多空分歧）。未接入 KiT，故用最近 20 个交易日日线统计构造盘面状态代理 $Z_{\mathrm{in}}$，与场外贡献合成未校准的综合情绪指数 CSI，并自动生成带证据链的《场内外综合分析》。以贵州茅台（600519）在 2026-12-18 11:30 为例：30 条库存情报中 6 条时间可用、4 条通过相关性与去重，$S_{\mathrm{ext}}=0.7135$、$I_{\mathrm{ext}}=0.5248$、$D_{\mathrm{ext}}=0.5742$，CSI $=64.1$；全部时间断言通过，后端 51 项测试通过，前端新增“综合研判”视图。\par
-\noindent\textbf{关键词}\quad 多模态融合；时间对齐；文本量化；A 股；可复现
+阶段二已接入场外文本，阶段三已接入真实行情；本阶段进一步将“文本量化、KiT 路径预测、时间对齐与融合研判”完整接通。数据覆盖 300 只沪深 300 股票、30 分钟 K 线 11:30 锚点的 5 日非重叠样本，共 9,252 行、33 个锚点窗口、\textbf{K=16} 条 KiT 路径与 q25/q75 分位。文本侧使用规则版与 Qwen2.5-7B LoRA 学生模型，输出窗口聚合的 $S_{\mathrm{ext}},I_{\mathrm{ext}},D_{\mathrm{ext}}$；盘面侧提取 KiT 的均值、波动、上涨占比与 q05--q95，并构造最近跳空、成交量比与 5-bar 收益。融合侧实现了课件公式 $Z_{\mathrm{in}},Z_{\mathrm{ext}},\mathrm{vol\_gate},P_{\mathrm{fusion}}$，同时比较完整 f\_in/f\_ext 的 Ridge 与 HistGradientBoosting 后融合，并做 7 折时间滚动验证与 Platt 校准。300 只公式版的 valid/test/滚动 RankIC 分别为 0.0887/0.0411/0.0358，AUC 为 0.5784/0.5535；公式版是当前完整 300 只版本中滚动表现最好的。后融合 Ridge 的 test/滚动 RankIC 为 0.0538/−0.0098，HGB 更弱。完整思路一已经跑通，但结果仍低于上线门槛，线上保持 \texttt{rule-v1}；113 只 unknown instrument fallback 与 K=16/steps=4 是明确限制。\par
+\noindent\textbf{关键词}\quad 多模态融合；KiT；时间对齐；文本量化；滚动验证；A 股
 \end{minipage}
 \end{center}
 \vspace{-0.2em}\noindent\rule{\textwidth}{0.2pt}
 
 \section{引言}
-阶段一至阶段三完成了“看行情”与“看情报”的工程闭环：真实 30 分钟/日线行情、技术指标与交互图表已经可用，巨潮公告、东方财富新闻与搜索发现也已完成清洗、去重与持久化。但二者仍是两个并列视图。阶段四的硬性底线是：对场外文本做量化提取（情感极性、利好利空事件），并与\emph{同期}场内指标结合，生成可读的综合分析报告或情绪指数。
+阶段一至阶段三已经完成“真实行情看板”和“场外文本情报”两条工程链路：系统能够拉取真实 30 分钟/日线行情、计算技术指标并绘制交互图表，也能采集、清洗并持久化公告与新闻。随后，项目在 2026 年全年、300 只股票上扩展了阶段 0/1 数据与 Qwen 学生模型；但阶段 4 的最终目标不仅是“把文本和行情放在同一个页面”，而是要在同一时间边界内把文本量化、KiT 路径预测和综合研判连成可复现的链路。
 
-本文按用户确认的保底路线实现：不依赖 LLM 与 KiT 的主链路，先把时间纪律、文本量化和融合报告这条主线做扎实。贡献有三：其一，把“发布时间”转化为保守的“最早可用时点”，并用断言阻断未来信息；其二，给出确定性、可复现的单条量化与窗口聚合口径；其三，用统一的特征快照输出系统自动生成的综合报告，所有数字可回溯到原文证据与 K 线。
+此前系统的保底路线用日线统计构造 $Z_{\mathrm{in}}$ 代理，没有接入 KiT；公式版在 187 只、K=8 的严格子集上也只是 test $-$0.0140、滚动 $-$0.0013。本文的贡献是把完整版真正补齐：KiT 重跑到 K=16、补齐 q25/q75、将覆盖扩展到 300 只、重建完整 f\_in/f\_ext，并同时评估公式版和 Ridge/HGB 后融合，所有比较都使用同一份 300 只样本与同一套时间滚动设置。
 
 \section{方法}
 
-\subsection{时间对齐：先定资格，再聚合}
-决策锚点默认取最近交易日的 11:30（Asia/Shanghai），实际实现允许显式传入任意时点。对每条情报，先按来源与发布时刻计算 \texttt{available\_at}：交易时段内按发布时刻可用；盘前归当日 09:30；午间（11:30--13:00）归 13:00；15:00 后、周末与节假日归下一交易日 09:30；仅含日期的记录与巨潮公告按保守的下一交易日 09:30。K 线只保留收盘时刻 $\le$ 锚点的已收盘 30 分钟 bar；锚点为 11:30 时当天日线尚未收盘，不纳入。回看窗口默认 48 小时，权重按半衰期衰减：
-\begin{equation}
-w_i = \mathrm{impact}_i \cdot \mathrm{confidence}_i \cdot \exp\!\left(-\frac{\ln 2\,\Delta t_i}{\mathrm{half\_life}_i}\right),
-\end{equation}
-其中 $\Delta t_i$ 为 \texttt{available\_at} 到锚点的小时数。窗口内只纳入 $\mathrm{available\_at}\le$ 锚点且落在回看窗口内的记录；聚合前再做相关性过滤（阈值 0.45）和跨来源标题去重。生成报告前对“发布时间 $\le$ 锚点、可用时点 $\le$ 锚点、K 线收盘 $\le$ 锚点”三项做 fail-closed 断言，任一失败即拒绝输出。
+\subsection{数据、时间边界与覆盖}
+样本来自沪深 300 的 300 只股票；对每只股票以 30 分钟 K 线的 11:30 为决策锚点，按 5 个交易日非重叠抽样，得到 33 个锚点窗口、9,252 行。训练/验证/测试按时间切分，分别为 3,876/2,384/2,992 行；test 含 10 个窗口。对所有文本沿用保守的 \texttt{available\_at} 规则：盘前归 09:30、午间归 13:00、盘后与周末顺延至下一交易日，且要求发布时间、可用时点与 K 线收盘均不晚于锚点。
 
-\subsection{文本量化与窗口聚合}
-单条情报用规则版量化器（\texttt{sentiment.py}）输出：事件类型（业绩、订单合同、产能项目、融资、股东行为、分红回购、监管风险、政策行业、研报评级、其他）、极性 $\in[-1,1]$、影响强度 $\in[0,1]$、置信度 $\in[0,1]$、半衰期和原文证据片段。极性由带权重的中文词表经否定词过滤后取 $\tanh(\cdot)$ 得到；事件类型由关键词优先级判定；影响强度由事件基线与数字量级、“重大/拟”等措辞修正；置信度按全文公告 $>$ 新闻摘要 $>$ 搜索片段分层。词表、规则与版本号全部固定，结果可复现。窗口聚合定义为
-\begin{equation}
-S_{\mathrm{ext}}=\frac{\sum_i w_i p_i}{\sum_i w_i},\quad
-I_{\mathrm{ext}}=\frac{\sum_i w_i a_i}{\sum_i w_i},\quad
-D_{\mathrm{ext}}=\sqrt{\frac{\sum_i w_i(p_i-S_{\mathrm{ext}})^2}{\sum_i w_i}},
-\end{equation}
-并附有效条数、来源分布、事件分布与按权重排序的证据链；无可用情报时三者均记为 0，不编造。
+KiT 使用官方 30 分钟模型，输入历史 640 根、预测未来 40 根，\textbf{K=16}、steps=4；每条路径汇总均值 $\mu_{\mathrm{ret}}$、路径收益标准差、上涨占比 $P_{\mathrm{up}}$、q05/q25/q50/q75/q95、逐 bar 实现波动。300 只中 187 只能是原生 KiT instrument；其余 113 只使用 raw 30m 数据构造 parquet，并 fallback 到 unknown instrument（\texttt{vocab\_index=0}）。该 fallback 使“300 只覆盖”成立，但质量不能与原生 187 只等同，报告后文单独给出拆分结果。
 
-\subsection{融合、快照与报告}
-按“保底路线”，盘面侧不使用 KiT 的未来路径统计，而以最近 20 个交易日日线对数收益构造代理：
+\subsection{文本量化与模态特征}
+文本侧保留两种输出：规则版（事件类型、极性、影响、置信度、半衰期、原文证据）与 Qwen2.5-7B LoRA 学生模型（同一 schema，固定提示词与合并后的 LoRA 权重）。对每个锚点窗口按半衰期加权聚合为：
 \begin{equation}
-Z_{\mathrm{in}} = 1.5\,\frac{\mu_{\mathrm{ret}}}{\sigma_{\mathrm{vol}}+0.001} + 2.0\,(P_{\mathrm{up}}-0.5),\qquad
-Z_{\mathrm{ext}} = 0.8\,\frac{S_{\mathrm{ext}} I_{\mathrm{ext}}}{1+D_{\mathrm{ext}}},
+S_{\mathrm{ext}}=\frac{\sum_i w_i p_i}{\sum_i w_i},\qquad
+I_{\mathrm{ext}}=\frac{\sum_i w_i a_i}{\sum_i w_i},\qquad
+D_{\mathrm{ext}}=\sqrt{\frac{\sum_i w_i(p_i-S_{\mathrm{ext}})^2}{\sum_i w_i}}.
+\end{equation}
+同时保留有效条数、覆盖率与事件构成。最终 300 只完整评估的文本侧使用模型输出 $S_{\mathrm{ext}},I_{\mathrm{ext}},D_{\mathrm{ext}}$、条数与覆盖率；187 只 R-only A 冻结基线另外把规则事件占比与熵加入 R 支路，作为保底对照，不与 300 只公式版混算。
+
+\subsection{融合公式与完整 f\_in/f\_ext}
+课件思路一公式实现为：
+\begin{equation}
+Z_{\mathrm{in}}=1.5\frac{\mu_{\mathrm{ret}}}{\sigma_{\mathrm{vol}}\sqrt{40}+\epsilon}
++2.0\,(P_{\mathrm{up}}-0.5),\qquad
+Z_{\mathrm{ext}}=0.8\frac{S_{\mathrm{ext}}I_{\mathrm{ext}}}{1+D_{\mathrm{ext}}},
 \end{equation}
 \begin{equation}
-\mathrm{CSI}=100\cdot\mathrm{sigmoid}(Z_{\mathrm{in}}+Z_{\mathrm{ext}}).
+\mathrm{vol\_gate}=\frac{1}{1+\max(0,\ \sigma_{\mathrm{vol}}/\mathrm{median}_{\mathrm{train}}(\sigma_{\mathrm{vol}})-1)},\qquad
+P_{\mathrm{fusion}}=\mathrm{sigmoid}\!\left(\mathrm{vol\_gate}(Z_{\mathrm{in}}+Z_{\mathrm{ext}})\right).
 \end{equation}
-报告与页面均明确标注：CSI 未经过样本外校准，\textbf{不是上涨概率}。系统输出统一特征快照（包含 meta、market、text、fusion 与 report\_md 五部分），后端新增三个模块 \texttt{aligner.py}、\texttt{sentiment.py}、\texttt{analysis.py} 及两个单股接口（研判读取与刷新抓取）；前端新增“综合研判”视图，展示结论、时间断言、盘面快照、量化证据与可复制的 Markdown 报告。为计算 30 分钟 MA60，行情接口额外支持 30m 周期的 1M/3M/6M 范围。
+其中 $\sigma_{\mathrm{vol}}$ 用 KiT 的逐 bar 实现波动的路径均值；训练集只有中位数在当折训练窗口内计算，避免使用未来信息。
+
+完整 f\_in 包含 KiT 的 9 个原始统计、q\_spread、q\_skew、最近跳空、成交量比、5-bar 收益；f\_ext 包含文本 S/I/D、条数与覆盖率，共 19 维。Ridge 与 HistGradientBoosting 使用相同特征，valid 选 alpha；滚动验证用 7 折、每折 3 个测试窗口，训练集只取测试之前的窗口并去掉 1 个窗口做 embargo，使用最后一折训练窗口做内部验证。
+
+\subsection{评估与校准}
+排序指标使用按锚点日计算的 RankIC、RankIC IR、正窗口比例、pooled RankIC 与 AUC；另在 test 上做 Brier 与方向准确率。公式版在 valid 上做 Platt 校准（logit 线性校准），test 不参与拟合；后融合 Ridge/HGB 使用连续收益目标，不把其输出直接解释为概率。
 
 \section{实验}
-\subsection{设置}
-测试标的为贵州茅台（600519），锚点 2026-12-18 11:30，30 分钟 K 线，回看 48 小时，交易日历来自 AkShare 新浪日历。本地情报库共 30 条（三源各 10 条）：按时间可用 6 条、晚于锚点 10 条、早于窗口 14 条；相关性过滤剔除 2 条，跨源去重 0 条，最终 4 条（均为东方财富新闻摘要；巨潮公告与其余新闻落在窗口外）。30 分钟 K 线截至锚点共 172 根，最后一条为 11:30；日线背景截至 12-17，共 129 根。
 
-\subsection{结果}
+\subsection{数据与公式版结果}
+300 只、9,252 行、33 个窗口的结果如下（AUC 为各分片/滚动汇总）：
+
 \begin{table}[htbp]
 \centering
 \small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{p{5.6cm}p{10.0cm}}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lrrrrr}
 \toprule
-指标 & 结果 \\
+模型 & valid RankIC & test RankIC & 滚动 RankIC & test AUC & 滚动 AUC \\
 \midrule
-30 分钟锚点 bar & 2026-12-18 11:30，开 1506.58 / 高 1509.20 / 低 1504.23 / 收 1506.00；量比 0.41 \\
-当日（截至锚点） & 跳空 $+0.24\%$，相对昨收 $+1.32\%$，日内区间 $1.52\%$ \\
-30 分钟指标 & MA5 1505.87 / MA20 1511.31 / MA60 1525.28；DIF $-5.98$ / DEA $-5.76$；RSI6 42.15 \\
-日线背景 & 20 日收益 $+3.61\%$；20 日年化波动 $20.64\%$；20 日上涨占比 $60.0\%$；60 日最大回撤 $-5.34\%$ \\
-盘面代理统计 & $\mu_{\mathrm{ret}}=0.001773$，$\sigma_{\mathrm{vol}}=0.013054$，$P_{\mathrm{up}}=0.600$，$Z_{\mathrm{in}}=0.3893$ \\
-文本窗口特征 & $S_{\mathrm{ext}}=0.7135$，$I_{\mathrm{ext}}=0.5248$，$D_{\mathrm{ext}}=0.5742$；4 条（利多 3 / 利空 1） \\
-综合结果 & $Z_{\mathrm{ext}}=0.1903$，$Z=0.5796$，CSI $=64.1$；结论“偏多”，盘面与新闻同向（偏多） \\
-时间断言 & published/available/K 线收盘 $\le$ 锚点均通过；无未来信息 \\
+公式版（300 只，K=16） & 0.0887 & 0.0411 & \textbf{0.0358} & 0.5784 & 0.5535 \\
+f\_in/f\_ext Ridge & −0.0188 & 0.0538 & −0.0098 & 0.5070 & 0.4931 \\
+f\_in/f\_ext HGB & — & −0.0997 & −0.0879 & 0.4779 & 0.4615 \\
+\midrule
+冻结基线（187 只，R-only A） & 0.0160 & 0.1435 & 0.0097 & 0.5624 & 0.5047 \\
 \bottomrule
 \end{tabular}
-\caption{600519 在 2026-12-18 11:30 锚点的阶段四实测结果}
+\caption{300 只完整思路一的主要结果；187 只冻结基线保留作历史对照，样本集合不同，不能直接当作同一实验的优劣比较。}
 \end{table}
 
-在验证方面：后端 38 项既有测试与 13 项新增测试共 51 项通过（覆盖时段规则、午间新闻不能回填至 11:30、周末与盘后顺延、公告 T+1、去重/权重聚合、融合输出与报告）；前端生产构建通过；本地 API 端到端返回 200，页面的“综合研判”视图无控制台错误。对比阶段三的看板，阶段四在界面与接口中新增了“无未来信息断言”和逐条证据链：每条新闻保留 \texttt{published\_at}、\texttt{available\_at}、事件类型、极性、强度、置信度、权重与原文片段；点击标题可回到来源原文。自动生成的《场内外综合分析》包含数据边界、量化指标、证据表、盘面、公式代入与限制说明，可直接作为作业阶段四的“极简交付”。
+公式版在 valid/test/滚动均转为正，且滚动 0.0358；相比 187 只 K=8 公式版的 −0.0140/−0.0013，补齐 K=16、q25/q75 与覆盖后确实获得了正信号。但 test 仍低于 0.05 的研究线，滚动也明显弱于 0.05，因此只能称为“完整思路一已跑通”，不能称为满足上线条件。
 
-\subsection{局限}
-第一，当前窗口内可用情报仅 4 条且全部是新闻摘要，情感判断为规则版，未做人工标注校准；第二，CSI 使用历史日线代理，不是 KiT 的未来分布统计，未经样本外校准，不能当作概率；第三，30 分钟历史仅扩展到 30m 的 1M/3M/6M，若要回放更早锚点或做阶段五回测，需补历史回补；第四，公开数据源可能限流或改版，系统以多源回退与缓存降级应对，界面标注 \texttt{is\_stale}。LLM 抽取、多空辩论、事件关系图与 KiT 属于后续增强，不阻塞本阶段底线。
+\subsection{校准、后融合与 fallback}
+公式版 test Brier 从原始 0.2746 降到 Platt 校准后的 0.2426，AUC 为 0.5784；校准改善 Brier，但不改变排序结论。完整 f\_in/f\_ext 的 Ridge 虽在 test 有 0.0538，滚动却为 −0.0098；HGB 更差（test −0.0997、滚动 −0.0879），说明并不是“模型越复杂越好”。
+
+按 300 只 test 拆分：原生 187 只 2,142 行，公式版 RankIC 0.0152、AUC 0.5588；fallback 113 只 850 行，RankIC 0.0510、AUC 0.6235。113 只的 fallback 没有把整体拖垮，但它是 unknown instrument，不能把该子集结果当作原生 KiT 能力。
+
+\subsection{交付与复核}
+完整链路已经冻结：
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item 300 只 K=16/q25 统计：\texttt{kit\_stats\_k16q25\_300.csv}；
+  \item 完整评估 JSON：\texttt{step4\_full\_route1\_300.json}；
+  \item 公式/后融合脚本：\texttt{stage0\_full\_route1\_300.py}；
+  \item 冻结快照：\texttt{output/frozen\_step4\_full\_v1/}；
+  \item 报告：\texttt{docs/step4-full-route1-300-report.md}。
+\end{itemize}
+线上保持 \texttt{rule-v1}，本次只完成离线阶段 4 完整评估；阶段 5 的交易信号与回测未开始。
 
 \section{结论}
-阶段四在既有 Pulse 系统上补齐了“时间对齐—文本量化—融合研判—自动报告”的主链路：30 分钟 11:30 锚点下，所有信息按保守可用时点裁剪；规则版量化器输出可复现的情绪与事件特征；系统自动生成的《场内外综合分析》含证据链与时间断言，数据可追溯、结论不越界。以 600519 的实测为例，系统在 30 条库存情报中筛选出 4 条可用证据并给出 CSI 64.1（偏多，未校准）的综合研判。下一步可在同一特征快照接口上接入 LLM 做结构化抽取与辩论，或在获得 GPU 与权重后接入 KiT 完成课件中的两条融合路线，并进入阶段五的交易信号与回测。
+本文把阶段 4 从“时间对齐 + 保底代理”推进到完整思路一：300 只覆盖、KiT K=16、q25/q75、完整 f\_in/f\_ext、公式版与 Ridge/HGB 后融合、7 折滚动与概率校准均已实现。300 只公式版的 valid/test/滚动 RankIC 为 0.0887/0.0411/0.0358，是完整 300 只版本中滚动表现最好的配置；Ridge/HGB 后融合不如公式版。结果说明：完整思路一已经工程可复现地跑通，但 test/滚动仍低于上线门槛；113 只只能使用 unknown instrument fallback，K=16 仍采用 steps=4，K=16 之外的路径级回撤/偏度尚未纳入。线上继续使用 \texttt{rule-v1}，阶段 5 不启动。代码仓库：\href{https://github.com/Mumufei/pulse-stock}{pulse-stock}；在线系统：\href{https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com}{CloudBase 看板}。
 
 \end{document}
