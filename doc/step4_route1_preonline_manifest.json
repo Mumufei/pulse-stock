@@ -5,6 +5,9 @@
   "status": "pre-online gate NOT passed",
   "online_status": "pulse-stock online remains rule-v1",
   "route": "Step 4 route 1: decision-level post-fusion (KiT stats + text)",
+  "preonline_module": "backend/app/route1_preonline.py",
+  "preonline_router": "backend/app/route1_preonline_api.py (not mounted)",
+  "api_contract": "docs/step4-route1-api-contract.md",
   "formula": {
     "z_in": "1.5*kit_ret_mean/(kit_realized_vol*sqrt(40)+1e-9) + 2.0*(kit_p_up-0.5)",
     "z_ext": "0.8*S_ext*I_ext/(1+D_ext)",
