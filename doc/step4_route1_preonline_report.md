@@ -98,8 +98,9 @@ P_fusion = sigmoid(vol_gate × (Z_in + Z_ext))
 | 模型 | test RankIC | 滚动 RankIC | 滚动 AUC |
 |---|---:|---:|---:|
 | f_in + f_ext Ridge | 0.0543 | 0.0012 | 0.4936 |
+| f_in + f_ext HistGradientBoosting | −0.1012 | −0.0717 | 0.4727 |
 
-f_in/f_ext 后融合也没有在滚动中给出正信号。
+f_in/f_ext 后融合也没有在滚动中给出正信号；HistGradientBoosting 更差。
 
 ### 概率校准检查
 
