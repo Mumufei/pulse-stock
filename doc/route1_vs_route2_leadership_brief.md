@@ -54,6 +54,8 @@
 - 市场特征在该测试期本身是负向的，直接把市场叠上去会掩盖文本信号；
 - **方案一不是“已经赢了”的方案，它现在只是一个可比较的 baseline**；严格版还需要 KiT stats。
 
+> 更新（2026-12-21）：方案一 baseline 已按 Ridge + HistGradientBoosting、7 个特征组完整跑完；按 valid 选出的最优为 Ridge `market+rule+model`（test RankIC −0.1243），HGB 整体更弱；详见 `docs/route1-baseline-report.md`。
+
 ## 4. 方案二真正需要补的东西
 
 1. **KiT 代码和权重**：当前项目没有；需要下载、核对官方实现和权重版本。
