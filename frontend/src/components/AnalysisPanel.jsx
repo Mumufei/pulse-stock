@@ -95,7 +95,7 @@ export default function AnalysisPanel({ symbol }) {
             综合研判 <small>{meta.name || symbol} · {meta.code || ''}</small>
           </h1>
           <p>
-            30 分钟 K 线 · 决策时点 {anchorText(meta.anchor_ts)} · 回看 {meta.window_hours || 48} 小时 · {meta.calendar_source || '交易日历'}
+            30 分钟 K 线 · 实时数据锚点 {anchorText(meta.anchor_ts)} · 回看 {meta.window_hours || 48} 小时 · {kit16 ? `K16 主判断快照 ${anchorText(kit16.used_anchor_ts)} · ` : ''}{meta.calendar_source || '交易日历'}
           </p>
           <form className="analysis-anchor-form" onSubmit={applyAnchor}>
             <label htmlFor="analysis-anchor">决策时点（留空 = 最近交易日 11:30）</label>
@@ -152,12 +152,12 @@ export default function AnalysisPanel({ symbol }) {
               <small>加权平均极性（利好为正）</small>
             </div>
             <div className="metric-card">
-              <span>事件影响 I_ext</span>
+              <span>事件影响 I_ext {kit16 ? '（K16 快照）' : ''}</span>
               <strong>{num(textView.I_ext, 3)}</strong>
               <small>加权平均影响强度</small>
             </div>
             <div className="metric-card">
-              <span>多空分歧 D_ext</span>
+              <span>多空分歧 D_ext {kit16 ? '（K16 快照）' : ''}</span>
               <strong>{num(textView.D_ext, 3)}</strong>
               <small>极性加权标准差</small>
             </div>
