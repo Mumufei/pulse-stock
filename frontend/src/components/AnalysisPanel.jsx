@@ -62,6 +62,7 @@ export default function AnalysisPanel({ symbol }) {
 
   const meta = data?.meta || {}
   const fusion = data?.fusion || {}
+  const kit16 = data?.kit16 || null
   const market = data?.market || {}
   const text = data?.text || {}
   const window = text.window || {}
@@ -102,6 +103,11 @@ export default function AnalysisPanel({ symbol }) {
           <span className={`analysis-badge ${assertions.no_future_items_used ? 'ok' : 'warn'}`}>
             <ShieldCheck size={14} /> 无未来信息断言 {assertions.no_future_items_used ? '通过' : '未通过'}
           </span>
+          {kit16 && (
+            <span className="analysis-badge ok">
+              <Sparkles size={14} /> K=16 快照已接入
+            </span>
+          )}
           <button className="ghost-button" type="button" onClick={() => load(true)} disabled={refreshing || loading}>
             <RefreshCw size={14} className={refreshing ? 'spin' : ''} />
             {refreshing ? '抓取并研判中…' : '抓取最新情报并研判'}
@@ -152,6 +158,24 @@ export default function AnalysisPanel({ symbol }) {
               <small>利多 {window.n_positive ?? 0} · 利空 {window.n_negative ?? 0} · 中性 {window.n_neutral ?? 0}</small>
             </div>
           </div>
+
+          {kit16 && (
+            <div className="panel analysis-verdict">
+              <div>
+                <span className="eyebrow">KIT K=16 · OFFLINE SNAPSHOT</span>
+                <h2>K=16 已接入 <small>最新快照 {anchorText(kit16.used_anchor_ts)} · {kit16.is_exact ? '精确匹配锚点' : `最新可用快照（差 ${kit16.stale_days} 天）`}</small></h2>
+                <p>
+                  P_fusion {num(kit16.p_fusion, 3)}（校准 {num(kit16.p_calibrated, 3)}） · Z_in {signed(kit16.z_in, 3)} + Z_ext {signed(kit16.z_ext, 3)} · vol_gate {num(kit16.vol_gate, 3)}
+                </p>
+                <p className="analysis-small">
+                  μ_ret {num(kit16.kit_ret_mean, 6)} · σ_vol {num(kit16.kit_realized_vol, 6)} · P_up {num(kit16.kit_p_up, 3)} · q25/q50/q75 {num(kit16.kit_q25, 4)} / {num(kit16.kit_q50, 4)} / {num(kit16.kit_q75, 4)}
+                </p>
+              </div>
+              <p className="analysis-note">
+                300 只完整思路一的离线 K=16 快照（K=16，steps=4，q25/q75）；{kit16.is_fallback ? '本股票属于 113 只 unknown fallback' : '本股票属于 187 只原生 KiT instrument'}。快照不参与上方实时规则保底版；仅供课程研究，不构成投资建议。
+              </p>
+            </div>
+          )}
 
           <div className="panel analysis-verdict">
             <div>

@@ -20,7 +20,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from app import aligner, intel_store, market
+from app import aligner, intel_store, kit16, market
 from app.indicators import compute_features, compute_indicators, indicator_snapshot
 from app.sentiment import QUANT_VERSION, quantify_item
 from app.symbols import Instrument, normalize_symbol
@@ -539,6 +539,7 @@ def build_analysis(
         raise ValueError("时间对齐断言失败：检测到晚于 anchor 的信息，已拒绝生成报告")
 
     fusion = build_fusion(market_block, text["window"])
+    kit16_snapshot = kit16.find_snapshot(instrument.code, anchor_dt)
     basis = {
         "anchor": anchor_dt.isoformat(),
         "window_hours": window_value,
@@ -563,16 +564,20 @@ def build_analysis(
         "kline_last_bar_ts": market_block["anchor_bar"].get("time"),
         "calendar_source": calendar_source,
         "generated_at": datetime.now(SHANGHAI).isoformat(timespec="seconds"),
-        "methods": {"align": ALIGNMENT_VERSION, "quant": QUANT_VERSION, "fusion": FUSION_VERSION},
+        "methods": {"align": ALIGNMENT_VERSION, "quant": QUANT_VERSION, "fusion": FUSION_VERSION,
+                    "kit16": kit16.SNAPSHOT_VERSION if kit16_snapshot else None},
         "snapshot_hash": snapshot_hash,
         "assertions": assertions,
     }
     report_md = _build_report(meta, market_block, text, fusion)
+    if kit16_snapshot:
+        report_md += kit16.report_section(kit16_snapshot)
     return {
         "meta": meta,
         "assertions": assertions,
         "market": market_block,
         "text": text,
         "fusion": fusion,
+        "kit16": kit16_snapshot,
         "report_md": report_md,
     }
