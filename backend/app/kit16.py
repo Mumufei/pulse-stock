@@ -42,9 +42,14 @@ def find_snapshot(code: str, anchor: datetime | None) -> dict[str, Any] | None:
         return None
     row = dict(candidates[-1])
     used_date = str(row["anchor_date"])
+    z_total = float(row.get("vol_gate", 0.0)) * (float(row.get("z_in", 0.0)) + float(row.get("z_ext", 0.0)))
+    p = float(row.get("p_fusion", 0.5))
     row.update(
         {
             "version": SNAPSHOT_VERSION,
+            "z_total": z_total,
+            "direction": "偏多" if p >= 0.55 else ("偏空" if p <= 0.45 else "中性"),
+            "consistency": "K=16 公式版快照",
             "requested_anchor_ts": anchor.isoformat(),
             "used_anchor_ts": f"{used_date}T11:30:00+08:00",
             "is_exact": used_date == requested_date,
@@ -66,7 +71,7 @@ def report_section(snapshot: dict[str, Any]) -> str:
         "",
         "## 五、KiT K=16 离线快照",
         "",
-        f"- 快照锚点：{used}（{note}）；模型：K=16，steps=4；300 只完整思路一。",
+        f"- 主判断快照：{used}（{note}）；模型：K=16，steps=4；300 只完整思路一。",
         f"- KiT 统计：μ_ret={snapshot.get('kit_ret_mean'):.6f}，σ_vol={snapshot.get('kit_realized_vol'):.6f}，P_up={snapshot.get('kit_p_up'):.3f}；"
         f"q05/q25/q50/q75/q95={snapshot.get('kit_q05'):.4f}/{snapshot.get('kit_q25'):.4f}/{snapshot.get('kit_q50'):.4f}/{snapshot.get('kit_q75'):.4f}/{snapshot.get('kit_q95'):.4f}。",
         f"- 公式：Z_in={snapshot.get('z_in'):.4f}，Z_ext={snapshot.get('z_ext'):.4f}，vol_gate={snapshot.get('vol_gate'):.4f}，"

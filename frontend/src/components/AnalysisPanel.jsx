@@ -76,6 +76,15 @@ export default function AnalysisPanel({ symbol }) {
   const indicators = market.indicators || {}
   const items = text.items || []
   const hasNews = (window.n_items || 0) > 0
+  const textView = kit16 ? {
+    S_ext: kit16.S_ext_model,
+    I_ext: kit16.I_ext_model,
+    D_ext: kit16.D_ext_model,
+    n_items: kit16.text_n_model,
+    n_positive: 0,
+    n_negative: 0,
+    n_neutral: 0,
+  } : window
 
   return (
     <section className="analysis-page">
@@ -131,39 +140,39 @@ export default function AnalysisPanel({ symbol }) {
       {data && (
         <>
           <div className="analysis-summary-grid">
-            <div className={`fusion-card primary ${fusion.direction === '偏多' ? 'bull' : fusion.direction === '偏空' ? 'bear' : ''}`}>
-              <span className="eyebrow">COMPOSITE SENTIMENT INDEX</span>
-              <div className="fusion-score">{num(fusion.csi, 1)}</div>
-              <strong>{fusion.direction || '—'}</strong>
-              <small>CSI 未校准，不是上涨概率</small>
+            <div className={`fusion-card primary ${kit16 ? (kit16.direction === '偏多' ? 'bull' : kit16.direction === '偏空' ? 'bear' : '') : (fusion.direction === '偏多' ? 'bull' : fusion.direction === '偏空' ? 'bear' : '')}`}>
+              <span className="eyebrow">{kit16 ? 'KIT K=16 · PRIMARY FUSION' : 'COMPOSITE SENTIMENT INDEX'}</span>
+              <div className="fusion-score">{kit16 ? num(kit16.p_fusion, 3) : num(fusion.csi, 1)}</div>
+              <strong>{kit16 ? kit16.direction : (fusion.direction || '—')}</strong>
+              <small>{kit16 ? `P_fusion · 校准后 ${num(kit16.p_calibrated, 3)}` : 'CSI 未校准，不是上涨概率'}</small>
             </div>
             <div className="metric-card">
-              <span>整体情绪 S_ext</span>
-              <strong className={toneClass(window.S_ext)}>{signed(window.S_ext, 3)}</strong>
+              <span>整体情绪 S_ext {kit16 ? '（K16 快照）' : ''}</span>
+              <strong className={toneClass(textView.S_ext)}>{signed(textView.S_ext, 3)}</strong>
               <small>加权平均极性（利好为正）</small>
             </div>
             <div className="metric-card">
               <span>事件影响 I_ext</span>
-              <strong>{num(window.I_ext, 3)}</strong>
+              <strong>{num(textView.I_ext, 3)}</strong>
               <small>加权平均影响强度</small>
             </div>
             <div className="metric-card">
               <span>多空分歧 D_ext</span>
-              <strong>{num(window.D_ext, 3)}</strong>
+              <strong>{num(textView.D_ext, 3)}</strong>
               <small>极性加权标准差</small>
             </div>
             <div className="metric-card">
-              <span>纳入情报</span>
-              <strong>{window.n_items ?? 0}</strong>
-              <small>利多 {window.n_positive ?? 0} · 利空 {window.n_negative ?? 0} · 中性 {window.n_neutral ?? 0}</small>
+              <span>{kit16 ? 'K16 文本条数' : '纳入情报'}</span>
+              <strong>{textView.n_items ?? 0}</strong>
+              <small>{kit16 ? 'K16 快照文本条数' : `利多 ${window.n_positive ?? 0} · 利空 ${window.n_negative ?? 0} · 中性 ${window.n_neutral ?? 0}`}</small>
             </div>
           </div>
 
           {kit16 && (
             <div className="panel analysis-verdict">
               <div>
-                <span className="eyebrow">KIT K=16 · OFFLINE SNAPSHOT</span>
-                <h2>K=16 已接入 <small>最新快照 {anchorText(kit16.used_anchor_ts)} · {kit16.is_exact ? '精确匹配锚点' : `最新可用快照（差 ${kit16.stale_days} 天）`}</small></h2>
+                <span className="eyebrow">PRIMARY FUSION VERDICT · KIT K=16</span>
+                <h2>K=16 主判断 <small>最新快照 {anchorText(kit16.used_anchor_ts)} · {kit16.is_exact ? '精确匹配锚点' : `最新可用快照（差 ${kit16.stale_days} 天）`}</small></h2>
                 <p>
                   P_fusion {num(kit16.p_fusion, 3)}（校准 {num(kit16.p_calibrated, 3)}） · Z_in {signed(kit16.z_in, 3)} + Z_ext {signed(kit16.z_ext, 3)} · vol_gate {num(kit16.vol_gate, 3)}
                 </p>
@@ -179,7 +188,7 @@ export default function AnalysisPanel({ symbol }) {
 
           <div className="panel analysis-verdict">
             <div>
-              <span className="eyebrow">FUSION VERDICT</span>
+              <span className="eyebrow">RULE-V1 BASELINE · 实时保底参照</span>
               <h2>{fusion.direction} <small>{fusion.consistency}</small></h2>
               <p>
                 Z_in {signed(fusion.z_in, 3)}（盘面状态代理） + Z_ext {signed(fusion.z_ext, 3)}（场外贡献） = Z {signed(fusion.z, 3)}
