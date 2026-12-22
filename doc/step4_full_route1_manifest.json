@@ -1,8 +1,9 @@
 {
   "version": "step4-full-route1-v1",
   "date": "2026-12-21",
-  "status": "full route 1 completed; online gate NOT passed",
-  "online_status": "pulse-stock online remains rule-v1",
+  "status": "full route 1 completed; K16 primary snapshot is live",
+  "online_status": "pulse-stock stage4 primary = kit16-formula-v1-20261222 (latest snapshot 2026-12-07 11:30); rule-v1 baseline is a secondary reference",
+  "deployed_at": "2026-12-22",
   "no_stage5": true,
   "data": {
     "stocks": 300,
@@ -60,11 +61,15 @@
     "113/300 stocks use unknown-instrument fallback",
     "K=16 but steps=4; the PPT default path count is met, step count lower",
     "test/rolling signal is positive but below deploy threshold",
-    "no online API mount, feature cache, or frontend mapping",
+    "online K16 primary uses the latest usable snapshot 2026-12-07 (15 days before the current 2026-12-22 realtime anchor) because future-40-bar labels are unavailable for 12-22",
     "no stage 5 trading/backtest"
   ],
   "reports": [
     "docs/step4-full-route1-300-report.md",
-    "docs/step4-route1-preonline-report.md"
-  ]
+    "docs/step4-route1-preonline-report.md",
+    "output/phase4_final_report.pdf",
+    "output/phase4_showcase_summary.pdf"
+  ],
+  "online_endpoint": "https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com/api/v1/stocks/600519/analysis?window_hours=48",
+  "online_primary_asset": "frontend/dist/assets/index-_j3O4hpf.js"
 }
