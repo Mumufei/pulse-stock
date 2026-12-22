@@ -52,11 +52,16 @@ def main():
     ap.add_argument("--stride", type=int, default=1, help="take every Nth unique anchor within each split")
     ap.add_argument("--instruments", type=Path, default=DEFAULT_INSTRUMENTS)
     ap.add_argument("--extra-market-dir", type=Path, default=DEFAULT_EXTRA_MARKET)
+    ap.add_argument("--keys-file", type=Path, default=None,
+                    help="optional CSV with kit_key column to restrict eligible rows")
     args = ap.parse_args()
     i, n = (int(x) for x in args.shard.split("/"))
     args.out.mkdir(parents=True, exist_ok=True)
 
     eligible = build_eligible(args.extra_market_dir)
+    if args.keys_file is not None:
+        keys = set(pd.read_csv(args.keys_file, usecols=["kit_key"], dtype=str)["kit_key"])
+        eligible = eligible[eligible["key"].isin(keys)].copy()
     eligible.to_csv(args.out / "kit_eligible_rows.csv", index=False)
     anchors = []
     for _, group in eligible.groupby("split"):

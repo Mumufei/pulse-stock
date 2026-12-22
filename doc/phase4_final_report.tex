@@ -1,7 +1,7 @@
 \documentclass[10pt]{article}
 
-% 沿用课程阶段一至阶段三报告的版式与字体。
-\usepackage[a4paper,left=2.0cm,right=2.0cm,top=2.0cm,bottom=2.0cm]{geometry}
+% 沿用阶段一至阶段三报告的版式与字体。
+\usepackage[a4paper,left=1.7cm,right=1.7cm,top=1.5cm,bottom=1.4cm]{geometry}
 \usepackage[UTF8,fontset=none]{ctex}
 \usepackage{fontspec}
 \usepackage{hyperref}
@@ -18,9 +18,11 @@
 \setlength{\parindent}{2em}
 \setlength{\parskip}{0pt}
 \setlength{\emergencystretch}{3em}
-\renewcommand{\arraystretch}{1.05}
+\renewcommand{\arraystretch}{0.88}
+\setlength{\abovedisplayskip}{2pt}
+\setlength{\belowdisplayskip}{2pt}
 \makeatletter
-\renewcommand{\section}{\@startsection{section}{1}{\z@}{5pt}{2pt}{\normalfont\normalsize\bfseries}}
+\renewcommand{\section}{\@startsection{section}{1}{\z@}{2pt}{1pt}{\normalfont\small\bfseries}}
 \makeatother
 
 \newcommand{\experiName}{A 股场内外信息的完整时间对齐与决策级融合}
@@ -32,117 +34,80 @@
 \newcommand{\dateDay}{21}
 
 \begin{document}
+\small
 \thispagestyle{plain}
 \begin{center}
-  {\LARGE \bfseries 《\,多\,模\,态\,机\,器\,学\,习\,》\,实\,践\,报\,告}
+  {\Large \bfseries 《\,多\,模\,态\,机\,器\,学\,习\,》\,实\,践\,报\,告}
 \end{center}
 \begin{center}
-  \emph{实践名称}\underline{\makebox[24em][c]{\experiName}}
-  \emph{指导教师}\underline{\makebox[7em][c]{\supervisor}}\\[5pt]
-  \emph{姓名}\underline{\makebox[5em][c]{\name}}
-  \emph{学号}\underline{\makebox[9em][c]{\studentNum}}
-  \emph{实践日期}\underline{\makebox[3em][c]{\dateYear}}\emph{年}%
-  \underline{\makebox[2em][c]{\dateMonth}}\emph{月}%
-  \underline{\makebox[2em][c]{\dateDay}}\emph{日}
-  \emph{成绩评定}\underline{\hspace{4em}}\\[3pt]
-  \rule{\textwidth}{0.2em}
+  \small
+  \emph{实践名称}\underline{\makebox[21em][c]{\experiName}}
+  \emph{指导教师}\underline{\makebox[5.5em][c]{\supervisor}}\\[1pt]
+  \emph{姓名}\underline{\makebox[4.5em][c]{\name}}
+  \emph{学号}\underline{\makebox[8em][c]{\studentNum}}
+  \emph{实践日期}\underline{\makebox[2.8em][c]{\dateYear}}\emph{年}%
+  \underline{\makebox[1.8em][c]{\dateMonth}}\emph{月}%
+  \underline{\makebox[1.8em][c]{\dateDay}}\emph{日}
+  \emph{成绩评定}\underline{\hspace{3em}}\\[1pt]
+  \rule{\textwidth}{0.14em}
 \end{center}
-\vspace{0.2em}
+\vspace{0.05em}
 \begin{center}
-  {\Large \bfseries 阶段四：从时间对齐到完整思路一}\\[2pt]
-  {\small 300 只 A 股 · KiT K=16/q25/q75 · 完整 f\_in/f\_ext · 公式版与后融合对照}
+  {\normalsize \bfseries 阶段四：从时间对齐到完整思路一}\\[-1pt]
+  {\footnotesize 300 只 A 股 · KiT K=16/q25/q75 · 完整 f\_in/f\_ext · 公式版与后融合对照}
 \end{center}
-\vspace{-0.1em}
+\vspace{-0.2em}
 \begin{center}
-\begin{minipage}{0.94\textwidth}\small
+\begin{minipage}{0.97\textwidth}\footnotesize
 \noindent\textbf{摘要}\quad
-阶段二已接入场外文本，阶段三已接入真实行情；本阶段进一步将“文本量化、KiT 路径预测、时间对齐与融合研判”完整接通。数据覆盖 300 只沪深 300 股票、30 分钟 K 线 11:30 锚点的 5 日非重叠样本，共 9,252 行、33 个锚点窗口、\textbf{K=16} 条 KiT 路径与 q25/q75 分位。文本侧使用规则版与 Qwen2.5-7B LoRA 学生模型，输出窗口聚合的 $S_{\mathrm{ext}},I_{\mathrm{ext}},D_{\mathrm{ext}}$；盘面侧提取 KiT 的均值、波动、上涨占比与 q05--q95，并构造最近跳空、成交量比与 5-bar 收益。融合侧实现了课件公式 $Z_{\mathrm{in}},Z_{\mathrm{ext}},\mathrm{vol\_gate},P_{\mathrm{fusion}}$，同时比较完整 f\_in/f\_ext 的 Ridge 与 HistGradientBoosting 后融合，并做 7 折时间滚动验证与 Platt 校准。300 只公式版的 valid/test/滚动 RankIC 分别为 0.0887/0.0411/0.0358，AUC 为 0.5784/0.5535；公式版是当前完整 300 只版本中滚动表现最好的。后融合 Ridge 的 test/滚动 RankIC 为 0.0538/−0.0098，HGB 更弱。完整思路一已经跑通，但结果仍低于上线门槛，线上保持 \texttt{rule-v1}；113 只 unknown instrument fallback 与 K=16/steps=4 是明确限制。\par
-\noindent\textbf{关键词}\quad 多模态融合；KiT；时间对齐；文本量化；滚动验证；A 股
+阶段二已接入场外文本，阶段三已接入真实行情；本阶段把文本量化、KiT 路径预测、时间对齐与融合研判完整接通。数据覆盖 300 只沪深 300 股票、30 分钟 K 线 11:30 锚点的 5 日非重叠样本，共 9,252 行、33 个窗口、K=16 条路径与 q25/q75。文本侧使用规则版与 Qwen2.5-7B LoRA，输出窗口聚合 $S_{\mathrm{ext}},I_{\mathrm{ext}},D_{\mathrm{ext}}$；盘面侧提取 KiT 均值、波动、上涨占比与 q05--q95；融合侧实现课件公式 $Z_{\mathrm{in}},Z_{\mathrm{ext}},\mathrm{vol\_gate},P_{\mathrm{fusion}}$，并与完整 f\_in/f\_ext 的 Ridge、HGB 后融合对照，做 7 折滚动与 Platt 校准。300 只公式版的 valid/test/滚动 RankIC 为 0.0887/0.0411/0.0358，AUC 为 0.5784/0.5535；Ridge/HGB 更弱。完整思路一已跑通，但未达上线门槛；线上保持 \texttt{rule-v1}，阶段 5 不做。\par
+\noindent\textbf{关键词}\quad 多模态融合；KiT；时间对齐；文本量化；滚动验证
 \end{minipage}
 \end{center}
-\vspace{-0.2em}\noindent\rule{\textwidth}{0.2pt}
+\vspace{-0.3em}\noindent\rule{\textwidth}{0.14pt}
 
 \section{引言}
-阶段一至阶段三已经完成“真实行情看板”和“场外文本情报”两条工程链路：系统能够拉取真实 30 分钟/日线行情、计算技术指标并绘制交互图表，也能采集、清洗并持久化公告与新闻。随后，项目在 2026 年全年、300 只股票上扩展了阶段 0/1 数据与 Qwen 学生模型；但阶段 4 的最终目标不仅是“把文本和行情放在同一个页面”，而是要在同一时间边界内把文本量化、KiT 路径预测和综合研判连成可复现的链路。
-
-此前系统的保底路线用日线统计构造 $Z_{\mathrm{in}}$ 代理，没有接入 KiT；公式版在 187 只、K=8 的严格子集上也只是 test $-$0.0140、滚动 $-$0.0013。本文的贡献是把完整版真正补齐：KiT 重跑到 K=16、补齐 q25/q75、将覆盖扩展到 300 只、重建完整 f\_in/f\_ext，并同时评估公式版和 Ridge/HGB 后融合，所有比较都使用同一份 300 只样本与同一套时间滚动设置。
+阶段一至三完成了真实行情看板与场外文本情报两条链路，但二者仍并列。阶段四的底线是把文本量化与同期场内指标结合，生成可读报告或概率/情绪指数。此前保底版用日线统计代理 $Z_{\mathrm{in}}$，未接 KiT；公式版在 187 只、K=8 子集上 test 为 $-$0.0140、滚动 $-$0.0013。本文补齐 KiT K=16、q25/q75 与 300 只覆盖，重建完整 f\_in/f\_ext，并用同一套滚动设置比较公式版、Ridge、HGB。
 
 \section{方法}
+\textbf{数据与覆盖。}沪深 300 的 300 只股票，30 分钟 K 线 11:30 锚点、5 日非重叠抽样，共 33 个窗口、9,252 行；train/valid/test 为 3,876/2,384/2,992，test 含 10 个窗口。文本按 \texttt{available\_at} 截断：盘前归 09:30、午间归 13:00、盘后与周末顺延。187 只为原生 KiT instrument；其余 113 只用 raw 30m 生成 parquet，fallback 到 unknown instrument（\texttt{vocab\_index=0}），单独报告，不等于原生覆盖。
 
-\subsection{数据、时间边界与覆盖}
-样本来自沪深 300 的 300 只股票；对每只股票以 30 分钟 K 线的 11:30 为决策锚点，按 5 个交易日非重叠抽样，得到 33 个锚点窗口、9,252 行。训练/验证/测试按时间切分，分别为 3,876/2,384/2,992 行；test 含 10 个窗口。对所有文本沿用保守的 \texttt{available\_at} 规则：盘前归 09:30、午间归 13:00、盘后与周末顺延至下一交易日，且要求发布时间、可用时点与 K 线收盘均不晚于锚点。
+\textbf{文本与 KiT。}文本保留规则版和 Qwen2.5-7B LoRA 学生模型，按半衰期加权聚合为 $S_{\mathrm{ext}},I_{\mathrm{ext}},D_{\mathrm{ext}}$。KiT 用 30 分钟模型，历史 640 根、未来 40 根，K=16、steps=4，汇总均值、收益标准差、上涨占比、q05/q25/q50/q75/q95 与逐 bar 实现波动。最终 300 只评估使用模型文本输出；187 只 R-only A 冻结基线另加规则事件占比与熵，作为历史对照。
 
-KiT 使用官方 30 分钟模型，输入历史 640 根、预测未来 40 根，\textbf{K=16}、steps=4；每条路径汇总均值 $\mu_{\mathrm{ret}}$、路径收益标准差、上涨占比 $P_{\mathrm{up}}$、q05/q25/q50/q75/q95、逐 bar 实现波动。300 只中 187 只能是原生 KiT instrument；其余 113 只使用 raw 30m 数据构造 parquet，并 fallback 到 unknown instrument（\texttt{vocab\_index=0}）。该 fallback 使“300 只覆盖”成立，但质量不能与原生 187 只等同，报告后文单独给出拆分结果。
-
-\subsection{文本量化与模态特征}
-文本侧保留两种输出：规则版（事件类型、极性、影响、置信度、半衰期、原文证据）与 Qwen2.5-7B LoRA 学生模型（同一 schema，固定提示词与合并后的 LoRA 权重）。对每个锚点窗口按半衰期加权聚合为：
+\textbf{融合与评估。}公式版为
 \begin{equation}
-S_{\mathrm{ext}}=\frac{\sum_i w_i p_i}{\sum_i w_i},\qquad
-I_{\mathrm{ext}}=\frac{\sum_i w_i a_i}{\sum_i w_i},\qquad
-D_{\mathrm{ext}}=\sqrt{\frac{\sum_i w_i(p_i-S_{\mathrm{ext}})^2}{\sum_i w_i}}.
-\end{equation}
-同时保留有效条数、覆盖率与事件构成。最终 300 只完整评估的文本侧使用模型输出 $S_{\mathrm{ext}},I_{\mathrm{ext}},D_{\mathrm{ext}}$、条数与覆盖率；187 只 R-only A 冻结基线另外把规则事件占比与熵加入 R 支路，作为保底对照，不与 300 只公式版混算。
-
-\subsection{融合公式与完整 f\_in/f\_ext}
-课件思路一公式实现为：
-\begin{equation}
-Z_{\mathrm{in}}=1.5\frac{\mu_{\mathrm{ret}}}{\sigma_{\mathrm{vol}}\sqrt{40}+\epsilon}
-+2.0\,(P_{\mathrm{up}}-0.5),\qquad
+Z_{\mathrm{in}}=1.5\frac{\mu_{\mathrm{ret}}}{\sigma_{\mathrm{vol}}\sqrt{40}+\epsilon}+2.0(P_{\mathrm{up}}-0.5),\quad
 Z_{\mathrm{ext}}=0.8\frac{S_{\mathrm{ext}}I_{\mathrm{ext}}}{1+D_{\mathrm{ext}}},
 \end{equation}
 \begin{equation}
-\mathrm{vol\_gate}=\frac{1}{1+\max(0,\ \sigma_{\mathrm{vol}}/\mathrm{median}_{\mathrm{train}}(\sigma_{\mathrm{vol}})-1)},\qquad
-P_{\mathrm{fusion}}=\mathrm{sigmoid}\!\left(\mathrm{vol\_gate}(Z_{\mathrm{in}}+Z_{\mathrm{ext}})\right).
+\mathrm{vol\_gate}=\frac{1}{1+\max(0,\ \sigma_{\mathrm{vol}}/\mathrm{median}_{\mathrm{train}}(\sigma_{\mathrm{vol}})-1)},\quad
+P_{\mathrm{fusion}}=\mathrm{sigmoid}(\mathrm{vol\_gate}(Z_{\mathrm{in}}+Z_{\mathrm{ext}})).
 \end{equation}
-其中 $\sigma_{\mathrm{vol}}$ 用 KiT 的逐 bar 实现波动的路径均值；训练集只有中位数在当折训练窗口内计算，避免使用未来信息。
-
-完整 f\_in 包含 KiT 的 9 个原始统计、q\_spread、q\_skew、最近跳空、成交量比、5-bar 收益；f\_ext 包含文本 S/I/D、条数与覆盖率，共 19 维。Ridge 与 HistGradientBoosting 使用相同特征，valid 选 alpha；滚动验证用 7 折、每折 3 个测试窗口，训练集只取测试之前的窗口并去掉 1 个窗口做 embargo，使用最后一折训练窗口做内部验证。
-
-\subsection{评估与校准}
-排序指标使用按锚点日计算的 RankIC、RankIC IR、正窗口比例、pooled RankIC 与 AUC；另在 test 上做 Brier 与方向准确率。公式版在 valid 上做 Platt 校准（logit 线性校准），test 不参与拟合；后融合 Ridge/HGB 使用连续收益目标，不把其输出直接解释为概率。
+$\sigma_{\mathrm{vol}}$ 用 KiT 逐 bar 实现波动。完整 f\_in 含 9 个 KiT 统计、q\_spread、q\_skew、最近跳空、成交量比、5-bar 收益，f\_ext 含 S/I/D、条数与覆盖率，共 19 维。Ridge/HGB 使用同特征；valid 选 alpha；7 折滚动每折 3 个测试窗口，训练只取之前窗口并去掉 1 个窗口做 embargo。评估 RankIC、ICIR、正窗口比例、pooled RankIC、AUC、Brier；公式版在 valid 上做 Platt 校准。
 
 \section{实验}
+300 只、9,252 行、33 个窗口的主要结果见表 1。公式版 valid/test/滚动 RankIC 为 0.0887/0.0411/0.0358，AUC 0.5784/0.5535；完整 f\_in/f\_ext 的 Ridge 为 0.0538/$-$0.0098，HGB 更差（$-$0.0997/$-$0.0879）。相比 187 只 K=8 公式版的 $-$0.0140/$-$0.0013，补齐 K=16、q25/q75 与覆盖后获得正信号；但 test/滚动仍低于 0.05 的研究线，不能称为满足上线条件。
 
-\subsection{数据与公式版结果}
-300 只、9,252 行、33 个窗口的结果如下（AUC 为各分片/滚动汇总）：
-
-\begin{table}[htbp]
+\begin{table}[h]
 \centering
-\small
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{lrrrrr}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrr}
 \toprule
-模型 & valid RankIC & test RankIC & 滚动 RankIC & test AUC & 滚动 AUC \\
+模型 & valid & test & 滚动 & test AUC \\
 \midrule
-公式版（300 只，K=16） & 0.0887 & 0.0411 & \textbf{0.0358} & 0.5784 & 0.5535 \\
-f\_in/f\_ext Ridge & −0.0188 & 0.0538 & −0.0098 & 0.5070 & 0.4931 \\
-f\_in/f\_ext HGB & — & −0.0997 & −0.0879 & 0.4779 & 0.4615 \\
-\midrule
-冻结基线（187 只，R-only A） & 0.0160 & 0.1435 & 0.0097 & 0.5624 & 0.5047 \\
+公式版（300 只，K=16） & 0.0887 & 0.0411 & \textbf{0.0358} & 0.5784 \\
+f\_in/f\_ext Ridge & $-$0.0188 & 0.0538 & $-$0.0098 & 0.5070 \\
+f\_in/f\_ext HGB & — & $-$0.0997 & $-$0.0879 & 0.4779 \\
+冻结基线（187 只，R-only A） & 0.0160 & 0.1435 & 0.0097 & 0.5624 \\
 \bottomrule
 \end{tabular}
-\caption{300 只完整思路一的主要结果；187 只冻结基线保留作历史对照，样本集合不同，不能直接当作同一实验的优劣比较。}
+\caption{主要结果（RankIC）；187 只与 300 只样本不同，不作直接优劣比较。}
 \end{table}
 
-公式版在 valid/test/滚动均转为正，且滚动 0.0358；相比 187 只 K=8 公式版的 −0.0140/−0.0013，补齐 K=16、q25/q75 与覆盖后确实获得了正信号。但 test 仍低于 0.05 的研究线，滚动也明显弱于 0.05，因此只能称为“完整思路一已跑通”，不能称为满足上线条件。
-
-\subsection{校准、后融合与 fallback}
-公式版 test Brier 从原始 0.2746 降到 Platt 校准后的 0.2426，AUC 为 0.5784；校准改善 Brier，但不改变排序结论。完整 f\_in/f\_ext 的 Ridge 虽在 test 有 0.0538，滚动却为 −0.0098；HGB 更差（test −0.0997、滚动 −0.0879），说明并不是“模型越复杂越好”。
-
-按 300 只 test 拆分：原生 187 只 2,142 行，公式版 RankIC 0.0152、AUC 0.5588；fallback 113 只 850 行，RankIC 0.0510、AUC 0.6235。113 只的 fallback 没有把整体拖垮，但它是 unknown instrument，不能把该子集结果当作原生 KiT 能力。
-
-\subsection{交付与复核}
-完整链路已经冻结：
-\begin{itemize}\setlength{\itemsep}{1pt}
-  \item 300 只 K=16/q25 统计：\texttt{kit\_stats\_k16q25\_300.csv}；
-  \item 完整评估 JSON：\texttt{step4\_full\_route1\_300.json}；
-  \item 公式/后融合脚本：\texttt{stage0\_full\_route1\_300.py}；
-  \item 冻结快照：\texttt{output/frozen\_step4\_full\_v1/}；
-  \item 报告：\texttt{docs/step4-full-route1-300-report.md}。
-\end{itemize}
-线上保持 \texttt{rule-v1}，本次只完成离线阶段 4 完整评估；阶段 5 的交易信号与回测未开始。
+公式版 test Brier 从 0.2746 降至 Platt 校准后的 0.2426，AUC 0.5784；校准改善 Brier，但不改变排序结论。按 test 拆分：原生 187 只 2,142 行，RankIC 0.0152、AUC 0.5588；fallback 113 只 850 行，RankIC 0.0510、AUC 0.6235。113 只 fallback 没有拖垮整体，但不能当作原生 KiT 能力。
 
 \section{结论}
-本文把阶段 4 从“时间对齐 + 保底代理”推进到完整思路一：300 只覆盖、KiT K=16、q25/q75、完整 f\_in/f\_ext、公式版与 Ridge/HGB 后融合、7 折滚动与概率校准均已实现。300 只公式版的 valid/test/滚动 RankIC 为 0.0887/0.0411/0.0358，是完整 300 只版本中滚动表现最好的配置；Ridge/HGB 后融合不如公式版。结果说明：完整思路一已经工程可复现地跑通，但 test/滚动仍低于上线门槛；113 只只能使用 unknown instrument fallback，K=16 仍采用 steps=4，K=16 之外的路径级回撤/偏度尚未纳入。线上继续使用 \texttt{rule-v1}，阶段 5 不启动。代码仓库：\href{https://github.com/Mumufei/pulse-stock}{pulse-stock}；在线系统：\href{https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com}{CloudBase 看板}。
+本文把阶段四推进到完整思路一：300 只覆盖、KiT K=16、q25/q75、完整 f\_in/f\_ext、公式版与 Ridge/HGB 后融合、7 折滚动和概率校准均已实现。公式版是完整 300 只版本中滚动表现最好的配置，但 test/滚动仍低于上线门槛；113 只 unknown fallback 与 K=16/steps=4 是明确限制。线上继续 \texttt{rule-v1}，阶段 5 不启动。代码：\href{https://github.com/Mumufei/pulse-stock}{pulse-stock}；在线系统：\href{https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com}{CloudBase 看板}。
 
 \end{document}
