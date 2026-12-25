@@ -1,0 +1,7 @@
+{
+  "chosen": "equal",
+  "criterion": "valid RankIC (test never used for choice)",
+  "valid_rank_ic_equal": -0.0704,
+  "valid_rank_ic_reputation": -0.0796,
+  "note": "equal-weight swarm is main; reputation variant is kept as an ablation"
+}

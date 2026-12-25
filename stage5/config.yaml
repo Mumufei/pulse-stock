@@ -1,0 +1,44 @@
+data_root: /cold_disk/gaolinfei/pulse-stock
+output_dir: data/stage5
+random_seed: 20261225
+
+data:
+  samples: data/stage0_full/dataset_model/stage0_samples.csv
+  kit: data/stage0_full/dataset_model/kit_stats_k16q25_300.csv
+  events: data/stage0_full/dataset_model/text_event_features_300.csv
+  raw_market: data/stage0_full/raw_market
+  intel: data/stage0_full/intel_history
+
+kit_mode: auto
+
+roles:
+  timescales: [30M, 2H, 1D]
+  risks: [LOW, HIGH]
+  min_active_roles: 5
+
+aggregation:
+  theta_entry: 0.20
+  theta_conflict: 0.60
+  theta_entropy: 0.80
+  alpha: 0.50
+  beta: 0.50
+  take_profit_pct: 0.06
+  max_position: 1.0
+  theta_regulation: 0.25
+  theta_shareholder: 0.25
+
+backtest:
+  top_n: 30
+  rebalance_days: 5
+  starting_capital: 1.0
+  commission: 0.00025
+  transfer_fee: 0.00001
+  stamp_duty_sell: 0.0005
+  slippage: 0.001
+  annualization: 250
+  risk_free_rate: 0.0
+  bootstrap_B: 500
+
+labels:
+  rank_ic: label_fwd_40bar_ret
+  direction: label_dir
