@@ -1,95 +1,118 @@
-# Pulse 阶段五 M5：M1-style 团队蜂群（方案草案）
+# Pulse 阶段五 M5：M1-style 6+6 团队蜂群（M5-minimal）
 
 | 项目 | 内容 |
 |---|---|
 | 模型编号 | **M5** |
-| 模型 / 版本 | M5 方案草案：KiT K16 底稿 + 新闻分析师团队 + R分析师团队 + 1研判师 + 1裁判；M1-style |
-| 状态 | **方案确认中；未训练、未评估** |
+| 模型 / 版本 | M5-minimal：KiT K16 底稿 + 新闻分析师团队6 + R分析师团队6 + 1研判师 + 1裁判；M1-style 规则蜂群 |
+| 状态 | **已运行；6+6最小验证；未训练梯度、未冻结** |
 | 日期 / 记录者 | 2026-12-25 / DeepSeek |
 
-## 1. 我理解的方案（待确认）
+## 1. 任务
 
-M5 与 M4 的区别是：把 M4 的“单个新闻分析师 / 单个R分析师”改成**两个团队**，再保留 **1个研判师 + 1个裁判**。本轮**只用已提取特征**，不接原始新闻/原始财报/原始K线文本。
+- **Base：** 冻结的 KiT K16 对未来40根30分钟K线的预测；主分数为 `kit_ret_mean`，按锚点日做截面 z。
+- **新闻分析师团队：** 6个角色（M1 的6个 SENTIMENT 角色，按30M/2H/1D × LOW/HIGH），每个只读新闻特征，输出一个修正分；团队内等权。
+- **R/财报分析师团队：** 6个角色（M1 的6个 VALUE_EVENT 角色，按30M/2H/1D × LOW/HIGH），每个只读R/财报规则事件特征，输出一个修正分；团队内等权。
+- **研判师（1个）：** 读 Base、新闻团队分、R团队分，输出最终修正。
+- **裁判（1个）：** 在 valid 上按 RankIC 评估 Base/news/R/研判并给 reputation 权重；test 不使用未来标签。
+- **最终分数：** M5 `judge_score`（valid reputation 加权）；本版权重为等权时等于 `research_score`。
+- **任务类型：** M1-style 固定规则团队蜂群（无梯度训练；无LLM训练；只用特征）。
+- **评价指标：** per-anchor-date RankIC、池化 AUC、方向准确率。
 
-```text
-KiT K16 K线底稿（Base）
-        │
-        ├─ 新闻分析师团队：只读新闻特征 + Base
-        │        └─ 团队聚合（M1-style）
-        │
-        ├─ R/财报分析师团队：只读R/财报规则特征 + Base
-        │        └─ 团队聚合（M1-style）
-        │
-        ├─ 研判师（1个）：读 Base + 两个团队聚合 → 预判K线/最终修正
-        │
-        └─ 裁判（1个）：读 Base + 两个团队 + 研判师输出；
-                           训练/回放时用已实现未来K线评估；
-                           推理时无未来，只做过程/分歧/证据评价并给反馈
-```
+## 2. 数据
 
-### 默认沿用
+沿用阶段5全量数据：300只、218个11:30锚点、65,115行；train 38,123 / valid 11,993 / test 14,999；真实K16 test 2,992行/10个锚点日；test 不参与角色权重/裁判权重选择。
 
-- **Base：** KiT K16 对未来40根30分钟K线的预测，仍用 `kit_ret_mean/std/p_up/quantiles/realized_vol`；不改成M0/M1的融合分。
-- **特征：** 新闻团队只用新闻特征（T/S/I/D、bull、text_n、coverage）；R团队只用R/财报规则特征（rule_event_*）；两个团队互不读对方原始特征；研判师读团队聚合后的意见；裁判读全部团队输出。**不使用原始新闻/原始R文本。**
-- **团队组建：** M1-style 的 **6 archetype × 3 timescale × 2 risk = 36 个角色/团队**（新闻团队36、R团队36）作为默认方案。
-- **训练/聚合：** M1-style；固定角色规则/权重；团队内等权聚合；按 valid RankIC 做 reputation 加权；**不做梯度训练**。
-- **裁判反馈：** 训练/回放时用未来结果评估，推理时无未来；反馈记录供诊断。**如果要用反馈真正训练角色，需要另开 SFT/RL/偏好方法，不属于本轮 M1-style。**
-- **数据：** 沿用 M1 的全量 65,115 行、300只、218锚点；full test 14,999、真实K16 test 2,992；test 不参与角色选择或reputation。
-- **对照：** Base KiT、M4-v1 four-role zero-shot、M1 等权 Swarm；评价 full test 与真实K16子集。
+| 数据流 | 采集方法 | 数据处理 |
+|---|---|---|
+| **Base** | KiT K16 `kit_ret_mean`；`kit_source=actual/proxy` | 按锚点日做截面 rank pct → 2·pct−1，作为 `base_z` |
+| **新闻团队输入** | M1 SENTIMENT 角色使用的新闻特征：`S_ext_model`、`bull_ratio_model`、`text_n_model`、`S_ext_rule` | 只保留新闻特征；不使用R事件；不使用原始新闻正文 |
+| **R团队输入** | M1 VALUE_EVENT 角色使用的R事件：`rule_event_EARNINGS`、`ORDER_CONTRACT`、`FINANCING`、`SHAREHOLDER`、`DIVIDEND_BUYBACK` | 只保留R事件；不使用新闻特征；不使用原始R文本 |
+| **标签** | `label_fwd_40bar_ret` / `label_dir` | 只进入最终评价，不进入任何角色分数 |
+| **角色网格** | M1-style 6个新闻角色（SENTIMENT×time×risk）；6个R角色（VALUE_EVENT×time×risk） | 6+6最小验证；所有角色固定规则、无梯度 |
 
-## 2. 需要你确认的三个点
+- **数据划分：** 沿用 M1 的 train/valid/test；test只最终评估；角色权重/裁判权重只用valid；无未来标签进入角色输入。
+- **标准化：** 特征按锚点日 rank pct→[−1,1]；新闻/R角色权重各自按L1归一；团队分是角色分等权平均；Base/新闻/R/研判最后都是截面z量级。
+- **原始数据：** 本版不使用原始新闻/原始财报/原始K线文本；只使用已提取特征。
 
-1. **角色实现：** M1-style 默认是**固定规则角色**，不是 Qwen LLM；如果新闻/R团队仍是 Qwen2.5-7B prompt agents，那么“36+36个LLM角色/样本”成本很高，建议先做每队6个或直接用规则角色。
-2. **团队规模：** 默认按 M1 的 **36+36+1+1**；如果先做小版，可先 **6+6+1+1**，后续再扩展。
-3. **裁判权限：** 默认研判师给最终预测，裁判做事后评价/反馈，不覆盖最终分数；如果裁判要一票否决/最终裁决，需要明确。
+## 3. 模型结构
 
-## 3. 任务
-
-- **输入（Base）：** KiT K16 K线预测统计。
-- **新闻分析师团队：** 只读新闻特征；输出新闻团队修正/分数与置信度。
-- **R分析师团队：** 只读R/财报规则特征；输出R团队修正/分数与置信度。
-- **研判师（1）：** 读取 Base 与两个团队聚合结果，输出最终K线/收益修正。
-- **裁判（1）：** 评估两个团队与研判师的过程、分歧、证据使用和修正幅度；训练时可用未来，推理时不可用未来。
-- **输出：** 最终分数/修正；评价 `label_fwd_40bar_ret` 与 `label_dir`。
-- **任务类型：** M1-style 团队蜂群（规则/固定角色为主；是否LLM待确认）。
-
-## 4. 数据与评价协议（计划）
-
-- **数据：** 65,115 行/300只/218锚点；train 38,123 / valid 11,993 / test 14,999；真实K16 test 2,992。
-- **输入：** 锚点前特征；K16 auto（actual/proxy）；不使用未来文本/未来K线/标签作为角色输入。
-- **验证：** Reputation/团队权重只用 valid；test只最终评估；full test和真实K16子集分别报告。
-- **指标：** RankIC、AUC、方向准确率；团队/研判/裁判逐层报告。
-- **不报告尚未运行的结果**；本节待训练/评估后填写。
-
-## 5. 结构（计划）
+M5-minimal 沿用 M1 的固定角色与等权聚合方式，只把角色组织为新闻团队、R团队、1研判和1裁判。
 
 | 模块 | 输入 | 运算 | 输出 |
 |---|---|---|---|
-| Base KiT | K16预测统计 | 固定底稿 | Base均值/标准差/分位 |
-| 新闻分析师团队 | Base + 新闻T特征 | M1-style 36角色（默认）；只读新闻；等权聚合 | `news_team_score` |
-| R分析师团队 | Base + R事件特征 | M1-style 36角色（默认）；只读R；等权聚合 | `r_team_score` |
-| 研判师 | Base + 两个团队聚合 | 1个角色/规则，处理分歧 | `research_score` |
-| 裁判 | Base + 团队 + 研判师 | 1个角色/评估器；训练用未来，推理不用未来 | 评分、反馈、诊断 |
-| 最终分数 | Base + 研判师修正（默认） | 待实现的融合规则 | M5 final score |
+| **Base** | KiT K16 `kit_ret_mean` | 按日期截面rank z | `base_z` |
+| **新闻团队（6）** | 6个 M1 SENTIMENT 角色卡；只读4个新闻特征 | 固定加权和，clip[−1,1]；角色等权平均；无新闻文本时该行记0 | `news_team` |
+| **R团队（6）** | 6个 M1 VALUE_EVENT 角色卡；只读5个R事件特征 | 固定加权和，clip[−1,1]；角色等权平均 | `r_team` |
+| **研判师（1）** | Base + news_team + r_team | 固定等权：`(base_z + news_team + r_team)/3` | `research_score` |
+| **裁判（1）** | valid上的Base/news/R/research与真实未来收益 | 计算valid RankIC；取正IC归一为 reputation 权重 | `judge_score` |
+| **最终** | 上述候选分 | 若valid IC全≤0，则等权fallback；本版即此情况 | M5 final |
 
-- **团队内聚合：** 等权；按valid RankIC reputation（M1-style）。
-- **跨团队融合：** 研判师；不直接把两个团队简单相加。
-- **裁判：** 默认不覆盖研判师最终输出；它给出角色评分、分歧诊断、修正建议。
+- **可训练参数：** 0；无神经网络梯度；角色权重来自M1固定规则；裁判仅做valid RankIC权重。
+- **模型输出：** 每个股票-锚点一个连续分数；无交易动作/仓位。
+- **与M1的区别：** M1是36个通用规则角色；M5-minimal把新闻/R分成6+6团队，并增加研判与裁判；Base改为KiT K16 `kit_ret_mean`。
+- **规则过滤：** 新闻角色只保留新闻特征，R角色只保留R事件特征；非模态特征不进入团队分数；原始数据未接入。
 
-## 6. 评价（待运行）
+## 4. 损失函数
 
-- 目标对照：Base / 新闻团队 / R团队 / 两团队合并 / 研判师 / 裁判 / M1等权。
-- 评价口径：full test 14,999 与真实K16子集2,992同时报告。
-- 结果表待M5实际运行后填写，不在本草案中预填指标。
+本版没有梯度训练损失；M1-style 规则与valid reputation：
 
-## 7. 版本与边界
+\[
+\text{research}=\frac{\text{base\_z}+\text{news\_team}+\text{r\_team}}{3}
+\]
 
-- **与 M4 的区别：** M4 是四个单角色 zero-shot prompt；M5 是 M1-style 团队化结构（新闻团队、R团队、1研判、1裁判）。
-- **与 M1 的区别：** M1 是36个通用规则角色；M5 把角色分成新闻/R两个团队，并增加研判与裁判。
-- **不采用：** 原始新闻/原始财报直接输入（本轮不用）；梯度训练（M1-style本轮不用；裁判反馈暂不训练）。
-- **状态：** 方案确认中；确认后再实现 M5 代码、运行并更新本卡结果。
+\[
+\text{judge\_score}=\sum_{c\in\{base,news,r,research\}} w_c\,s_c,\qquad
+w_c=\frac{\max(0,\mathrm{RankIC}_{valid,c})}{\sum_{c'}\max(0,\mathrm{RankIC}_{valid,c'})}
+\]
+
+| 项 | 定义 | 作用 |
+|---|---|---|
+| 无梯度训练 | 固定角色权重/等权团队；不做SFT/RL/梯度更新 | 按用户要求保持 M1-style；先看6+6结构有没有方向 |
+| 角色评分 | 加权特征z和，clip[−1,1] | 新闻/R团队分别把模态信息变成修正分 |
+| 团队聚合 | 6角色等权平均 | M1-style团队对个股意见的聚合 |
+| 裁判reputation | valid RankIC为正的候选按比例加权；有效IC情况见§6 | 用valid评估，不碰test |
+
+## 5. 优化与训练配置
+
+- **训练方式：** 无训练；M1-style固定角色；无优化器、无反向传播、无epoch。
+- **角色构成：** 新闻团队 = 6个 M1 `SENTIMENT` 卡片；R团队 = 6个 M1 `VALUE_EVENT` 卡片；每个团队内部等权。
+- **研究/裁判：** 研判师为固定等权公式；裁判为valid RankIC权重；本版valid IC全部为负，fallback为各候选等权0.25。
+- **随机种子：** 无训练随机性；结果由固定公式决定。
+- **计算环境：** 服务器CPU；单次全量65,115行确定性计算；无GPU。
+- **数据泄漏控制：** 没有把标签/未来K线放进角色；valid只用于裁判reputation；test只最终评估。
+
+## 6. 评价
+
+| 模型 | full test RankIC | full test AUC | 真实K16 RankIC | 真实K16 AUC |
+|---|---:|---:|---:|---:|
+| Base KiT `base_z` | 0.0238 | 0.5064 | 0.0337 | 0.5028 |
+| 新闻团队 | −0.0064 | 0.5017 | 0.0025 | 0.5040 |
+| R团队 | −0.0222 | 0.4988 | −0.0202 | 0.5032 |
+| 研判师 | 0.0147 | 0.5069 | 0.0242 | 0.5030 |
+| **M5 final（裁判）** | **0.0147** | **0.5069** | **0.0242** | **0.5030** |
+| M4 zero-shot（对照） | 0.0049 | 0.4925 | 0.0071 | 0.5597 |
+| M1 等权 Swarm | 0.1112 | 0.5517 | 0.1811 | 0.5814 |
+
+- **M5 vs M4：** M5 full test RankIC 0.0147 vs M4 0.0049；真实K16 0.0242 vs M4 0.0071，RankIC有提升。AUC在真实K16子集上低于M4（0.5030 vs 0.5597），未全面超过。
+- **M5 vs Base：** M5 full test 0.0147 < Base 0.0238；真实K16 0.0242 < Base 0.0337，仍未超过Base。
+- **M5 vs M1：** M5 明显低于 M1（full 0.1112/0.5517，真实K16 0.1811/0.5814）。
+- **valid诊断：** Base/news/R/research 的valid RankIC全部为负（Base −0.1492、news −0.0571、R −0.0441、research −0.1523），裁判因此fallback为等权0.25；本版团队修复没有在valid里给出正向信号。
+- **团队信号：** 新闻团队在full test为−0.0064、R团队为−0.0222；两者都弱于Base；研判师的等权组合回落到0.0147。
+
+评价协议：同一full test 14,999/50日与真实K16测试2,992/10日；M1为同test的既有结果；M4为上一版zero-shot结果。M5无训练、无回测。表内Base的AUC是对逐日rank-z后的分数计算；它与M4原始`kit_ret_mean`的AUC不可直接按数值比较，层间比较以RankIC为主。
+
+## 7. 版本、已知边界
+
+- **M5-minimal 6+6：** 新闻6（SENTIMENT×3 timescale×2 risk）+ R6（VALUE_EVENT×3×2）+1研判+1裁判；满足本轮最小验证。
+- **不是36+36完整版：** 36+36是后续扩展；本卡结果只代表6+6规则版。
+- **无原始数据：** 仍只用特征；未接入原始新闻/原始财报。
+- **无LLM：** M5是M1-style规则角色，不是Qwen prompt蜂群；训练/聚合不做梯度。
+- **裁判限制：** 裁判看到的是valid结果不是未来在线结果；本版valid全部负IC，fallback等权；裁判没有产生有效加权。
+- **下一步：** 先确认6+6规则版是否有后续；若要扩到36+36或接LLM/raw数据，另立版本，不覆盖本卡。
 
 ## 附件
 
-- 计划代码：待实现（`stage5/m5_team_swarm.py`）。
-- 相关对照：M1 `M1_pulse-stage5-swarm.md`、M4 `M4_pulse-stage5-prompt-swarm.md`、KiT K16 `kit_stats_k16q25_300.csv`。
+- **代码：** `work/deepseek/amis/stage5/m5_minimal.py`。
+- **结果 / 分数：** `output/stage5/m5_minimal/m5_results.json`；服务器 `/cold_disk/gaolinfei/pulse-stock/data/stage5/m5_minimal/m5_scores.csv`。
+- **对照：** M1 `M1_pulse-stage5-swarm.md`；M4 `M4_pulse-stage5-prompt-swarm.md`；KiT K16 `kit_stats_k16q25_300.csv`。
+- **规则来源：** M1 `output/stage5/role_cards.json` 的 `SENTIMENT` 与 `VALUE_EVENT` 卡片（新闻/R特征过滤、L1归一）。
