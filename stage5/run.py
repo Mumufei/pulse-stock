@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from stage5.backtest import run_backtest, benchmark_curve
 from stage5.data import load_config, load_panel, paths
+from stage5.diagnose import diagnostic_report, diagnostic_json
 from stage5.swarm import aggregate_votes, build_role_cards, build_votes, role_reputation, signal_metrics
 
 
@@ -182,6 +183,8 @@ def main():
         if len(t):
             ex = t.iloc[-1].to_dict()
             save_json(ex, p["out"] / "example_ticket_600519.json")
+            (p["out"] / "diagnostic_report_600519.md").write_text(diagnostic_report(ex), encoding="utf-8")
+            save_json(diagnostic_json(ex), p["out"] / "diagnostic_report_600519.json")
         print(json.dumps(m, ensure_ascii=False, indent=2), flush=True)
 
 

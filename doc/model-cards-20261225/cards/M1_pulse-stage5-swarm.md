@@ -9,7 +9,7 @@
 ## 1. 任务
 
 - **输入：** 沪深300股票在交易日 11:30 锚点前的行情特征（30分钟、2小时、日线）、该股票前48小时内的新闻公告特征，以及可用的 KiT K16 路径统计或显式日线代理。
-- **输出：** 每个股票-锚点一张决策 ticket：`mu_swarm`（−1到1，正值偏多、负值偏空）、`action`（BUY/SELL/HOLD）、`target_weight`（BUY 时0到1，SELL=0，HOLD=null）、`stop_loss_pct`、`take_profit_pct`、`horizon_bars=40`；同时输出 \(H_{\text{norm}}\)、`polar`、`p_max`、`gate_reason` 和排名前列的驱动特征。它是研究决策输出，不是未来实际收益，也不是投资建议。
+- **输出：** 每个股票-锚点一张决策 ticket：`mu_swarm`（−1到1，正值偏多、负值偏空）、`action`（BUY/SELL/HOLD）、`target_weight`（BUY 时0到1，SELL=0，HOLD=null）、`stop_loss_pct`、`take_profit_pct`、`horizon_bars=40`；同时输出 \(H_{\text{norm}}\)、`polar`、`p_max`、`gate_reason` 和排名前列的驱动特征，并生成一段简短的诊断判断报告（结论、证据、主要驱动、边界）。它是研究决策输出，不是未来实际收益，也不是投资建议。
 - **模型：** 36个固定规则角色（6原型 × 3观察周期 × 2风险偏好）独立打分，按有效权重聚合成统计量，再经过阈值门控、事件风险否决和仓位上限得到交易 ticket，最后由固定5日 top30 等权回测规则评价。
 - **任务类型：** 规则化多角色集成排序与决策评分（无梯度训练）。
 - **目标：** 将阶段4的多模态研判转换为可复现的 BUY/SELL/HOLD 动作、目标仓位和可审计的历史回测。
@@ -49,6 +49,7 @@
 | **有效权重聚合** | 活跃角色的 `confidence`、`action`、`target_pos`、`risk` | 有效权重 \(eff=\frac{w_r c_r}{\sum w_r c_r}\)（权重全0时等权）；\(P_{buy},P_{hold},P_{sell}\) 为对应动作的有效权重和；\(\mu=P_{buy}-P_{sell}\)；\(H_{norm}=-\sum P_k\log P_k/\log3\)；\(Polar=4P_{buy}P_{sell}\) | `mu_swarm`、`h_norm`、`polar`、有效角色数；均值按个股-锚点汇总 |
 | **仓位与不确定性** | BUY角色的 `target_pos`；有效权重；`kit_realized_vol`、`d_sigma_vol_20d` | BUY角色的加权截尾均值（±10%尾）+B=500 bootstrap 95% CI；\(p_{max}=|\mu|(1-0.5Polar)(1-0.5H)min(1,\sigma^*/\sigma)\)；`sigma*` 为 train 的 `kit_realized_vol` 中位数 | `target_pos_buy`、CI、`p_max`；`target_weight=min(target_pos_buy,p_max,max_position)`（仅BUY） |
 | **CIO规则门控** | `mu`、`polar`、`h_norm`、有效角色数、目标仓位、`rule_event_*` | BUY要求 \(\mu\ge0.20\)、Polar≤0.60、H≤0.80、有效角色≥5、目标仓位>0；SELL要求 \(\mu\le-0.20\)；否则HOLD；REGULATION_RISK/SHAREHOLDER_RISK 超阈值时BUY转HOLD（RAG_VETO） | `action`、`gate_reason`、`target_weight`、`stop_loss_pct`；HOLD=当前仓位 null |
+| **诊断报告** | 聚合 ticket 的 `action`、`gate_reason`、角色数、`mu`、H、Polar、p_max、驱动特征 | 固定模板，只复述该 ticket；不产生新预测、不改动作 | `diagnostic_report_*.md` / `.json`：结论、证据、主要驱动、风险边界 |
 | **组合回测（评价）** | test期Swarm ticket、30分钟开盘价、行业/涨跌停规则、费用配置 | test内每5日调仓；BUY按mu降序取top30等权；13:30开盘执行；买卖费用、滑点、T+1/涨跌停/停牌规则；期末最后一段为部分窗口 | 净值、回撤、trades、收益/风险指标 |
 
 - **可训练参数：** 本主模型无梯度可训练参数；36张角色卡的特征权重、阈值、风险档及门控系数均为规范固定值。等权主模型的 `w_r=1`。角色信誉对照的权重由训练+验证窗的 pooled RankIC 规则化求得，但不是主模型，不参与本卡结果选择。
@@ -104,3 +105,4 @@ test 50个交易日、10次5日调仓、300笔成交；13:30下一根30分钟bar
 - **投票 / 汇总：** `output/stage5/votes.parquet`（2,344,140张投票）、`aggregate.parquet`（65,115张ticket）、`backtest_equity.csv`、`trades.csv`。
 - **架构图：** `output/model-cards-20261225/figures/pulse-stage5-swarm-architecture.png`。
 - **报告 / 复盘：** `output/stage5/swarm_report.md`、`phase5_review.md`、`protocol.md`、`demo_script.md`、`README.md`。
+- **诊断报告示例：** `output/stage5/diagnostic_report_600519.md`（600519，2026-12-11 11:30，HOLD / HIGH_ENTROPY）。

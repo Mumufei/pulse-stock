@@ -6,6 +6,7 @@ import pytest
 from stage5.backtest import (can_fill, limit_prices, resolve_weight, t_plus_one_allowed,
                              trade_return_net)
 from stage5.data import assert_no_label_features
+from stage5.diagnose import diagnostic_report
 from stage5.swarm import aggregate_votes, cross_sectional_z
 
 
@@ -99,3 +100,16 @@ def test_aggregate_mu_entropy_and_hold_gate():
                                           "bootstrap_B": 5}, seed=20261225, min_active_roles=5)
     assert h.iloc[0]["action"] == "HOLD"
     assert pd.isna(h.iloc[0]["target_weight"])
+
+
+def test_short_diagnostic_report_restates_ticket():
+    row = {"stock_code": "600519", "anchor_ts": "2026-12-11T11:30:00+08:00",
+           "action": "HOLD", "gate_reason": "HIGH_ENTROPY", "n_active": 36,
+           "n_buy": 13, "n_hold": 19, "n_sell": 4, "mu_swarm": 0.367,
+           "h_norm": 0.902, "polar": 0.308, "p_max": 0.171,
+           "target_weight": float("nan"),
+           "top_drivers": '[{"feature":"kit_ret_mean","direction":"positive"}]',
+           "kit_source": "proxy"}
+    text = diagnostic_report(row, "贵州茅台")
+    assert "HOLD" in text and "HIGH_ENTROPY" in text and "贵州茅台" in text
+    assert "kit_ret_mean" in text and "36" in text

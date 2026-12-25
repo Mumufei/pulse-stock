@@ -37,6 +37,7 @@ cd /cold_disk/gaolinfei/pulse-stock
 | `data.py` | 读取 65,115 行 panel，截面上 z、KiT actual/proxy、2小时特征、时间断言 |
 | `swarm.py` | 36 张 Role Card、投票、聚合、信号指标、角色信誉 |
 | `backtest.py` | 13:30 open 执行、5日调仓、top30、费用、基准、指标 |
+| `diagnose.py` | 从单张 ticket 生成简短诊断判断报告（结论/证据/驱动/边界） |
 | `run.py` | CLI：coverage / swarm / backtest / post / full |
 | `tests/test_stage5.py` | 7 个核心单测：泄漏列、横截面标准化、T+1、涨跌停、费用方向、HOLD、聚合 |
 | `../../scripts/stage5_run.py` | 薄入口 |
@@ -49,6 +50,7 @@ cd /cold_disk/gaolinfei/pulse-stock
 - 标签：未来40根30分钟bar收益；**不进特征**。
 - KiT：真实 K16 只有 33 个锚点/9,252 行，其余使用显式日线代理；逐行 `kit_source=actual/proxy`。
 - 回测：test 2026-09-28→2026-12-11；10次调仓，top30等权；13:30 next-bar open；费用和滑点均计入；最后一段为部分窗口。
+- 诊断报告：`run.py` 在回测后为 600519 最新 test ticket 写入 `diagnostic_report_600519.md/.json`；`diagnose.diagnostic_report(row)` 可对任意 ticket 复算。
 - 费用：佣金 2.5bp/边、过户费 0.1bp/边、印花税 5bp 仅卖出、滑点 10bp/边。
 - 基准：300只等权 buy&hold（本地无 CSI300 价格指数日线，未伪称指数基准）。
 
