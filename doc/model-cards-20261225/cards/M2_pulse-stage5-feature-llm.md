@@ -31,6 +31,7 @@
 | **标签** | 锚点后40根30分钟bar收益方向 `label_dir` | 训练答案为 `1`（收益>0）或 `0`（否则）；测试用于AUC/RankIC/方向准确率 |
 
 - **数据划分：** 训练抽样4,000条来自train 38,123行；验证抽样1,000条来自valid 11,993行；测试使用test中真实K16的2,992行（2,992行/10个锚点日）。test 不参与训练、epoch选择或阈值选择。
+- **K16实际覆盖：** 4,000条train抽样中仅426条为真实K16（其余3,574条为显式日线代理）；真实K16的train子集很小，这是本版M2训练数据的一个限制。
 - **标准化：** 14个数值特征按 `anchor_date` 做横截面 `rank_pct` 标准化为 `2·rank_pct−1`，缺失填0；`M0 P_fusion` 保留0–1原始值。M2没有对原始文本做新的tokenizer特征提取，所有输入都是已提取好的数值特征。
 
 ## 3. 模型结构
@@ -89,10 +90,12 @@ M2 的1000条valid样本：AUC 0.4798、RankIC −0.0236、方向准确率 0.551
 
 评价协议：M2只用1个epoch的4,000条train、1,000条valid随机子样本；test actual-K16 2,992行只在最终评估一次；M0/M1使用同一test子集；M2未做组合回测（同一test子集仅有10个锚点日），因此无可比回测收益。
 
+**特征审计（回应“特征是否真的提取到了”）：** 14个z特征的标准差约0.33–0.58，非零，不是空特征；test actual上单特征有信号，例如 `m30_ret_5bar_z` RankIC 0.1864 / AUC 0.5913、`m30_vol_20bar_z` −0.2806 / 0.3818、`m30_rsi12_z` 0.1345 / 0.5624；但方向在 train/valid/test 之间多次反转。用同样15个特征做简单 Logistic 探针，valid 1,000样本 AUC 0.4516 / RankIC −0.0527，test actual AUC 0.5281 / RankIC 0.1042；因此特征里有信号但极不稳定，M2的 test AUC 0.5030 / RankIC 0.0031 更准确地说明这版 QLoRA 没学好，而不是“输入全是零”。完整逐特征审计见 `output/stage5/m2/feature_audit.json`。
+
 ## 附件
 
 - **代码：** `work/deepseek/amis/stage5/m2_train.py`、`m2_infer.py`、`m2_compare.py`（提交 `75025e8` 之后的 M2 补充提交）。
 - **数据 / 特征：** 服务器 `/cold_disk/gaolinfei/pulse-stock/data/stage0_full/dataset_model/stage0_samples.csv`；训练/验证抽样 seed=20261225；test actual 2,992行。
 - **权重：** `/cold_disk/gaolinfei/pulse-stock/data/stage5/m2/epoch1_adapter`（epoch1 LoRA）；`best_adapter` 为同轮保存的最佳adapter。
-- **指标 / 预测：** `output/stage5/m2/m2_compare.json`、`m2_eval_metrics.json`、`m2_test_actual_predictions.parquet`、`m2_valid_predictions.parquet`、`m2_train_epoch1.log`。
+- **指标 / 预测：** `output/stage5/m2/m2_compare.json`、`m2_eval_metrics.json`、`feature_audit.json`、`m2_test_actual_predictions.parquet`、`m2_valid_predictions.parquet`、`m2_train_epoch1.log`。
 - **架构图：** `output/model-cards-20261225/figures/pulse-stage5-m2-architecture.png`。
