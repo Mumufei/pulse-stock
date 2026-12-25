@@ -3,8 +3,8 @@
 | 项目 | 内容 |
 |---|---|
 | 模型编号 | **M6** |
-| 模型 / 版本 | M6-continuous（连续聚合，无新训练） / M6-stack（角色级轻量元模型） |
-| 状态 | **已运行；M6-continuous 小幅高于M1；M6-stack 失败；未冻结** |
+| 模型 / 版本 | M6-continuous（连续聚合，无新训练） / M6-stack（角色级轻量元模型） / M6-train（仅训练36个角色聚合权重） |
+| 状态 | **已运行；M6-continuous 小幅高于M1；M6-stack、M6-train 失败；未冻结** |
 | 日期 / 记录者 | 2026-12-25 / DeepSeek |
 
 ## 1. 任务
@@ -97,10 +97,31 @@ M6 是 M1 的**聚合层升级**，不是新的角色团队。
   3. 若要增加训练，先做单角色/小meta模型，避免直接上36个Qwen；
   4. 用连续分数聚合作为M1的轻量升级继续观察，但当前不建议替换M1主模型。
 
+## 8. M6-train：只训练36个角色聚合权重（2026-12-25 追加）
+
+M6-train 是最小训练版：**不训练36个角色的特征模型，只训练36个角色分数的聚合权重+截距**。
+
+- 输入：M1 36个角色的固定 `score`（全特征；不新增角色/特征/原始数据）；
+- 拟合：`Ridge` 回归预测未来40bar收益；标准化角色分数；
+- 选择：alpha∈{0.01,0.1,1,10,100,1000}，按valid RankIC选；本版alpha=0.01；
+- 参数：36个聚合权重 + 1个截距；train 38,123 拟合；test只评估一次。
+
+| 方法 | full test RankIC | full test AUC | 真实K16 RankIC | 真实K16 AUC |
+|---|---:|---:|---:|---:|
+| M1 `mu_swarm` | 0.1112 | 0.5517 | 0.1811 | 0.5814 |
+| **M6-train（36权重）** | **0.0415** | **0.5167** | **0.0362** | **0.5104** |
+| M6-continuous（参考） | 0.1170 | 0.5536 | 0.1882 | 0.5845 |
+| M6-stack（参考） | 0.0340 | 0.5121 | 0.0898 | 0.5377 |
+
+**结论：训练36个聚合权重明显低于固定M1。** 在只有36个高度相关的角色分数时，learned weights在train/valid上拟合后test回落；这支持“M1固定规则/等权在目前数据规模下更稳”，也说明“增加训练”不能只看参数量小。
+
+**边界：** 本版不是36个角色模型的训练，只是角色聚合权重训练；若要训练每个角色的特征模型，需要另开版本并做更强的OOF/rolling控制。
+
 ## 附件
 
 - **代码：** `work/deepseek/amis/stage5/m6_continuous_stack.py`。
 - **结果：** `output/stage5/m6_continuous_stack/m6_results.json`。
 - **预测：** 服务器 `/cold_disk/gaolinfei/pulse-stock/data/stage5/m6_continuous_stack/m6_predictions.csv`（约89MB，含角色聚合与stack分数）。
+- **M6-train：** 代码 `stage5/m6_train.py`；结果 `output/stage5/m6_train/m6_train_results.json`；聚合权重 `output/stage5/m6_train/m6_train_weights.csv`。
 - **架构图：** `output/model-cards-20261225/figures/pulse-stage5-m6-continuous-stack-architecture.png`。
 - **对照：** M1模型卡、M1 `output/stage5/votes.parquet`、`aggregate.parquet`。
