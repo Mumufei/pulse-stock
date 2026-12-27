@@ -61,3 +61,14 @@ cd /cold_disk/gaolinfei/pulse-stock
 未实现：LLM角色、RAG证据检索、完整Walk-Forward、止盈止损/逐bar止损、沪深300价格指数基准。
 
 结果、限制与复盘：`output/stage5/swarm_report.md`、`phase5_review.md`、`protocol.md`、`demo_script.md`。
+
+## 最终交付（2026-12-27）
+
+- **交付清单：** `FINAL_DELIVERY.md`
+- **最终报告：** `phase5_final_report.pdf`（3页，含方法、实验、限制、结论）
+- **项目复盘：** `project_retrospective.pdf`（Vibe Coding + 策略反思）
+- **5分钟展示：** `showcase/phase5_showcase_5min.pptx` / `.pdf`；讲稿 `showcase/phase5_showcase_5min_speaker_notes.md`
+- **2分钟视频：** `showcase/demo_2min.mp4`（120秒）；脚本 `showcase/demo_2min_script.md`
+- **最终主模型：** M1 36角色等权Swarm（`output/model-cards-20261225/cards/M1_pulse-stage5-swarm.md`）；M6-continuous仅作候选
+- **完整交付包：** `../stage5_final_delivery.zip`
+- **结论：** 离线闭环完成；未改线上；最大瓶颈是数据质量、真实KiT覆盖和时间跨度，而非模型复杂度。
