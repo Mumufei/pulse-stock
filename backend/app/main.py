@@ -34,6 +34,7 @@ from app.market import (
     search_stocks,
     warmup,
 )
+from app.stage5_m1 import Stage5M1DataError, get_latest_ticket, get_meta
 from app.symbols import Instrument, normalize_symbol
 
 
@@ -391,6 +392,20 @@ async def refresh_stock_analysis(
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     except (httpx.HTTPError, OSError, RuntimeError) as exc:
         raise HTTPException(status_code=502, detail="情报抓取或分析暂时失败，请稍后重试") from exc
+
+
+@app.get("/api/v1/stocks/{symbol}/m1")
+def get_stage5_m1(symbol: str):
+    """Read-only Stage-5 M1 offline ticket; never recomputes or uses live data."""
+    instrument = _resolve(symbol)
+    try:
+        ticket = get_latest_ticket(instrument.code)
+        meta = get_meta()
+    except Stage5M1DataError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="该股票不在 Stage-5 M1 的300只研究快照中")
+    return {"meta": meta, "ticket": ticket}
 
 
 @app.post("/api/v1/intel/fetch")

@@ -50,4 +50,5 @@ export const api = {
     if (anchor) params.anchor = anchor
     return request(`/api/v1/stocks/${encodeURIComponent(symbol)}/analysis/refresh?${query(params)}`, { method: 'POST' })
   },
+  m1: symbol => get(`/api/v1/stocks/${encodeURIComponent(symbol)}/m1`),
 }

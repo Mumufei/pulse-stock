@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, Check, CheckCircle2, Copy, ExternalLink, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react'
 import { api } from '../api'
 import { fmtDateTime, fmtPct, fmtPrice, fmtSigned } from '../format'
+import M1Panel from './M1Panel'
 
 const num = (value, digits = 2) =>
   typeof value === 'number' && Number.isFinite(value) ? value.toFixed(digits) : '—'
@@ -185,6 +186,8 @@ export default function AnalysisPanel({ symbol }) {
               </p>
             </div>
           )}
+
+          <M1Panel symbol={symbol} />
 
           <div className="panel analysis-verdict">
             <div>

@@ -42,6 +42,18 @@ Step 3 PPT 对「行情/交易日历整理」和「收益、波动、上涨占�
 - **验证快照（贵州茅台 600519，2026-12-18 11:30，48 小时）**：30 条库存情报 → 时间可用 6 条（晚于锚点 10 条、早于窗口 14 条）→ 相关性过滤剔除 2 条、跨源去重 0 条 → 最终 4 条；`S_ext=0.7135`、`I_ext=0.5248`、`D_ext=0.5742`，`Z_in=0.3893`、`Z_ext=0.1903`、`CSI=64.1`，结论“偏多”；三项时间断言全部通过。报告见 `doc/phase4_analysis_600519.md`，截图见 `artifacts/phase4-analysis.png`。
 - **30 分钟历史**：为计算 30m MA60/MA20 等指标，`/kline` 的 30m 周期额外支持 `1M/3M/6M` 范围（其他分钟周期仍为 1D/5D）。
 
+## 阶段五 M1 离线决策结果（只读）
+
+分析页新增独立的 `STAGE 5 · M1 OFFLINE DECISION` 卡片，展示阶段5主模型 M1 的最新离线决策票：
+
+- 数据：`output/stage5/aggregate.parquet` 最新快照，2026-12-11，300只沪深300；
+- 导出：`scripts/build_stage5_web_payload.py` → `backend/app/data/stage5_m1_latest.json`；
+- API：`GET /api/v1/stocks/{symbol}/m1`；
+- 内容：最终动作、目标仓位、`mu_swarm`、`H_norm`、`Polar`、角色票数、`gate_reason`、主要驱动、KiT来源；
+- 边界：只读离线研究结果，不重算 M1、不读取实时行情、不是实盘交易建议。
+
+阶段5 M1 的最新可用锚点是 **2026-12-11 11:30**，与上方阶段4的实时/K16快照不是同一层；页面会明确标注 `OFFLINE RESEARCH`。
+
 ## 阶段 0 / 1 研究底座（离线，尚未替换线上量化）
 
 在不改变现有规则版主链路的前提下，仓库新增了一条可复现的研究管线：
@@ -95,6 +107,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 | GET | `/api/v1/intel?query=600519` | 读取已保存原文与清洗稿，支持来源过滤和排序 |
 | GET | `/api/v1/stocks/{symbol}/analysis?anchor=2026-12-18%2011:30&window_hours=48` | 阶段四综合研判：时间对齐、文本量化、盘面特征、融合结果与自动报告（默认锚点 = 最近交易日 11:30） |
 | POST | `/api/v1/stocks/{symbol}/analysis/refresh?anchor=...&window_hours=48&limit=10` | 先抓取并幂等写入最新情报，再生成同一份阶段四研判 |
+| GET | `/api/v1/stocks/{symbol}/m1` | 阶段5 M1 最新离线决策票（只读；2026-12-11 / 300只快照） |
 
 代码支持 `600519`、`sh600519`、`600519.SH`、`SH000300`、`SZ399001` 等写法；`000001` 默认按平安银行（深市股票）处理，上证指数请写 `SH000001`。
 
@@ -134,7 +147,7 @@ cd ../frontend
 npm run build
 ```
 
-当前 **51 项**后端单元测试通过（38 项既有 + 13 项阶段四：时段/午间/周末/公告 T+1 规则、门禁分类、去重与加权聚合、规则版情感/事件、融合与报告）；前端生产构建通过。阶段三使用 Edge headless + Puppeteer 对页面做了交互验证：日 K/周 K/月 K/5 日/分时切换、MA/BOLL 开关、十字光标提示、搜索「宁德时代」、切换沪深300 指数、红绿配色切换、异动点击定位、阶段二情报视图、移动端 390px 宽度无横向溢出，浏览器控制台无错误。阶段四用同一方式验证了“综合研判”视图（标题、CSI、时间断言、证据链），控制台无错误。CloudBase 公网版本 `pulse-stock-010` 已用 600519 验证 `/quote`、`/kline`、`/intraday`、`/moneyflow`、`/comparison`、`/market/sectors` 等接口返回正常，`/api/v1/health` 的 `quotes/history` 均为 `live` 且 `is_mock=false`。
+当前 **55 项**后端单元测试通过（含新增 4 项阶段5 M1 接入测试）；前端生产构建通过。阶段三使用 Edge headless + Puppeteer 对页面做了交互验证：日 K/周 K/月 K/5 日/分时切换、MA/BOLL 开关、十字光标提示、搜索「宁德时代」、切换沪深300 指数、红绿配色切换、异动点击定位、阶段二情报视图、移动端 390px 宽度无横向溢出，浏览器控制台无错误。阶段四用同一方式验证了“综合研判”视图（标题、CSI、时间断言、证据链），控制台无错误；阶段5 M1 面板已用 600519 验证显示 HOLD/HIGH_ENTROPY 及离线边界。CloudBase 公网版本 `pulse-stock-010` 已用 600519 验证 `/quote`、`/kline`、`/intraday`、`/moneyflow`、`/comparison`、`/market/sectors` 等接口返回正常，`/api/v1/health` 的 `quotes/history` 均为 `live` 且 `is_mock=false`。
 
 ## 阶段二：A 股场外情报
 
