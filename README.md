@@ -147,7 +147,7 @@ cd ../frontend
 npm run build
 ```
 
-当前 **55 项**后端单元测试通过（含新增 4 项阶段5 M1 接入测试）；前端生产构建通过。阶段三使用 Edge headless + Puppeteer 对页面做了交互验证：日 K/周 K/月 K/5 日/分时切换、MA/BOLL 开关、十字光标提示、搜索「宁德时代」、切换沪深300 指数、红绿配色切换、异动点击定位、阶段二情报视图、移动端 390px 宽度无横向溢出，浏览器控制台无错误。阶段四用同一方式验证了“综合研判”视图（标题、CSI、时间断言、证据链），控制台无错误；阶段5 M1 面板已用 600519 验证显示 HOLD/HIGH_ENTROPY 及离线边界。CloudBase 公网版本 `pulse-stock-010` 已用 600519 验证 `/quote`、`/kline`、`/intraday`、`/moneyflow`、`/comparison`、`/market/sectors` 等接口返回正常，`/api/v1/health` 的 `quotes/history` 均为 `live` 且 `is_mock=false`。
+当前 **55 项**后端单元测试通过（含新增 4 项阶段5 M1 接入测试）；前端生产构建通过。阶段三使用 Edge headless + Puppeteer 对页面做了交互验证：日 K/周 K/月 K/5 日/分时切换、MA/BOLL 开关、十字光标提示、搜索「宁德时代」、切换沪深300 指数、红绿配色切换、异动点击定位、阶段二情报视图、移动端 390px 宽度无横向溢出，浏览器控制台无错误。阶段四用同一方式验证了“综合研判”视图（标题、CSI、时间断言、证据链），控制台无错误；阶段5 M1 面板已用 600519 验证显示 HOLD/HIGH_ENTROPY 及离线边界。CloudBase 公网版本 `pulse-stock-015` 已用 600519 验证 `/api/v1/stocks/600519/m1` 返回 HOLD/HIGH_ENTROPY，公网页面可见 M1 卡片；`/api/v1/health` 的 `quotes/history` 均为 `live` 且 `is_mock=false`。
 
 ## 阶段二：A 股场外情报
 
@@ -161,7 +161,7 @@ GitHub Actions 工作流 `.github/workflows/intel-scheduled.yml` 每 10 分钟�
 
 ## 云部署
 
-项目使用腾讯云 CloudBase CloudRun 部署：根目录 `cloudbaserc.json` 指定环境 `boring-anaconda-d7f9lwb9dbc8bf41` 与 `pulse-stock` 服务，`Dockerfile` 将 React/Vite 静态页面和 FastAPI API 打包到同一个容器，监听 9000 端口。阶段四已完成一次源码部署，公网服务版本为 **`pulse-stock-011`**（2026-12-20），原有 CloudBase PostgreSQL 情报持久化、`INTEL_SCHEDULER_SECRET`、watchlist 等环境变量保持不变；部署后 `/api/v1/health` 返回 `quotes/history/intel=live`，前端静态资源 `index-oSXeTrKT.js` / `index-D_99_mf3.css` 已上线，公网分析接口已用 600519 验证（`/api/v1/stocks/600519/analysis?window_hours=48` 返回 200，时间断言全部通过）。后续更新可在具备 CloudBase 登录态的环境执行：
+项目使用腾讯云 CloudBase CloudRun 部署：根目录 `cloudbaserc.json` 指定环境 `boring-anaconda-d7f9lwb9dbc8bf41` 与 `pulse-stock` 服务，`Dockerfile` 将 React/Vite 静态页面和 FastAPI API 打包到同一个容器，监听 9000 端口。当前公网服务版本为 **`pulse-stock-015`**（2026-12-29，含阶段5 M1 只读面板）；原有 CloudBase PostgreSQL 情报持久化、`INTEL_SCHEDULER_SECRET`、watchlist 等环境变量保持不变；部署后 `/api/v1/health` 返回 `quotes/history/intel=live`，前端静态资源 `index-C4IH7c0E.js` / `index--4OexBV6.css` 已上线，公网 M1 接口已用 600519 验证（`/api/v1/stocks/600519/m1` 返回 200，HOLD/HIGH_ENTROPY）。后续更新可在具备 CloudBase 登录态的环境执行：
 
 ```bash
 cloudbase cloudrun deploy --env-id boring-anaconda-d7f9lwb9dbc8bf41 \
@@ -172,13 +172,14 @@ cloudbase cloudrun deploy --env-id boring-anaconda-d7f9lwb9dbc8bf41 \
 
 ## 交付状态
 
-- **公网看板**：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com>（阶段四，CloudRun 版本 `pulse-stock-011`）
+- **公网看板**：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com>（阶段四 + 阶段5 M1 只读面板，CloudRun 版本 `pulse-stock-015`）
 - **公网 API 文档**：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com/docs>
 - 本机访问：<http://127.0.0.1:8000>（运行服务时可用）
 - 本机 API 文档：<http://127.0.0.1:8000/docs>
 - GitHub 仓库：[Mumufei/pulse-stock](https://github.com/Mumufei/pulse-stock)
 - 阶段四公网截图：[`artifacts/phase4-remote.png`](artifacts/phase4-remote.png)（部署后另行补齐；本地截图见下）
 - 阶段四本地“综合研判”截图：[`artifacts/phase4-analysis.png`](artifacts/phase4-analysis.png)、[`artifacts/phase4-analysis-top.png`](artifacts/phase4-analysis-top.png)
+- 阶段5 M1 公网展示截图：[`artifacts/phase5-m1-public.png`](artifacts/phase5-m1-public.png)
 - 阶段四报告：[`doc/phase4_final_report.pdf`](doc/phase4_final_report.pdf)（源文件 `doc/phase4_final_report.tex`）
 - 阶段四交付包：[`artifacts/phase4-delivery.zip`](artifacts/phase4-delivery.zip)（报告、自动分析、截图）
 - 阶段四自动生成的 600519 综合分析：[`doc/phase4_analysis_600519.md`](doc/phase4_analysis_600519.md)（JSON 快照：`doc/phase4_analysis_600519.json`）
