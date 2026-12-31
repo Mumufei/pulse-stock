@@ -88,6 +88,21 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 开发时可在 `frontend` 目录运行 `npm run dev`，Vite 会把 `/api` 代理到 `localhost:8000`。
 
+## 前端结构
+
+`frontend/src` 按“公共层 + 三个业务视图”组织：React 18 + Vite + ECharts + 原生 CSS，没有 UI 库、状态库、路由库。
+
+- `main.jsx` / `App.jsx`：挂载与布局骨架；视图和股票代码同步到 URL（如 `?view=analysis&symbol=SH600519`），可深链、可刷新。
+- `styles/`：`tokens.css`（颜色 / 字号 / 间距 / 圆角的设计 token）、`base.css`、`layout.css`、`components.css`、`charts.css`，以及三个视图各自的样式文件。
+- `lib/`：`api.js`（可取消的 fetch 封装，错误带 HTTP 状态）、`format.js`、`tone.js`（涨跌 / 多空语义色）、`cache.js`、`markdown.jsx`（自动报告渲染）。
+- `hooks/`：`useAsync`（加载 / 错误 / 取消 / 轮询 / 缓存）、`useUrlState`、`useEChart`。
+- `context/`：`PreferencesContext`（红涨绿跌，持久化到 localStorage）、`SymbolContext`（当前股票与实时报价）。
+- `components/`：面板、状态块、按钮、分段控件、键值、指标、页头、顶栏等无业务原语。
+- `charts/`：ECharts 主题（从 CSS token 读色）与 tooltip 片段。
+- `features/market|intel|analysis/`：行情看板 / 场外情报 / 综合研判。研判页第一屏是阶段 5 M1 离线决策票（主位），K=16 与 rule-v1 为次级参照。
+
+所有文字颜色在所有面板底色上不低于 4.5:1，最小字号 11px；涨跌色只由 `--up` / `--down` 两个 token 决定，红涨绿跌 / 绿涨红跌切换只换这两个值。
+
 ## API
 
 | 方法 | 路径 | 说明 |
@@ -148,6 +163,8 @@ npm run build
 ```
 
 当前 **55 项**后端单元测试通过（含新增 4 项阶段5 M1 接入测试）；前端生产构建通过。阶段三使用 Edge headless + Puppeteer 对页面做了交互验证：日 K/周 K/月 K/5 日/分时切换、MA/BOLL 开关、十字光标提示、搜索「宁德时代」、切换沪深300 指数、红绿配色切换、异动点击定位、阶段二情报视图、移动端 390px 宽度无横向溢出，浏览器控制台无错误。阶段四用同一方式验证了“综合研判”视图（标题、CSI、时间断言、证据链），控制台无错误；阶段5 M1 面板已用 600519 验证显示 HOLD/HIGH_ENTROPY 及离线边界。CloudBase 公网版本 `pulse-stock-015` 已用 600519 验证 `/api/v1/stocks/600519/m1` 返回 HOLD/HIGH_ENTROPY，公网页面可见 M1 卡片；`/api/v1/health` 的 `quotes/history` 均为 `live` 且 `is_mock=false`。
+
+2026-12-31 前端重构后（`refactor/ui-refresh`）：生产构建通过；无头 Edge 自动化交互检查 44 项全部通过（搜索与键盘选择、快速切换股票、周期 / 范围 / 复权 / MA / BOLL、异动定位、板块榜单、红绿切换与持久化、刷新、情报筛选与原文切换、情报页跟随全局股票、研判深链、锚点、M1 的 HOLD 语义与离线边界、未覆盖股票、未知代码提示），控制台无错误；布局审计在 1440 / 1280 / 1024 / 768 / 430 宽度下无横向溢出、无小于 11px 的文字、无低于 4.5:1 的文字对比度。重构前后截图与审计报告见项目根目录 `docs/ui-refresh/`。
 
 ## 阶段二：A 股场外情报
 

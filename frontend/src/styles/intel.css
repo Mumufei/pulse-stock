@@ -1,0 +1,231 @@
+/* Intel view: toolbar, master-detail reader. */
+
+.intel-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s-3) var(--s-4);
+}
+
+.intel-query {
+  flex: 1 1 220px;
+}
+
+.intel-query input {
+  flex: 1;
+  min-width: 0;
+}
+
+.intel-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.intel-sources legend {
+  float: left;
+  padding: 0 var(--s-2) 0 0;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.chip-check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  user-select: none;
+}
+
+.chip-check input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.chip-check input:checked + span {
+  color: var(--accent);
+}
+
+.chip-check:has(input:checked) {
+  border-color: var(--accent-border);
+  background: var(--accent-weak);
+}
+
+.chip-check:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.intel-stats {
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.intel-stats b {
+  color: var(--text-1);
+}
+
+.intel-stats-fail {
+  color: var(--warn);
+}
+
+.intel-reader {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  min-height: 420px;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-soft);
+}
+
+.intel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 620px;
+  overflow: auto;
+  padding: var(--s-2);
+  border-right: 1px solid var(--border-soft);
+  background: var(--surface-2);
+}
+
+.intel-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border-radius: var(--r-sm);
+  text-align: left;
+}
+
+.intel-item:hover {
+  background: var(--surface-3);
+}
+
+.intel-item.is-active {
+  background: var(--surface-3);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.intel-item-title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-1);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.intel-item-meta,
+.intel-item-score {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.intel-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-width: 0;
+  padding: var(--s-4);
+}
+
+.intel-body-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+
+.intel-body-head h3 {
+  margin: 2px 0 4px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+}
+
+.intel-body-head p {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.intel-body-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.intel-pdf {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-size: var(--fs-xs);
+}
+
+.intel-text {
+  max-height: 460px;
+  overflow: auto;
+  padding: var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-loose);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.intel-caption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-4);
+  font-size: var(--fs-xs);
+}
+
+@media (max-width: 900px) {
+  .intel-reader {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .intel-list {
+    max-height: 280px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+}
+
+@media (max-width: 720px) {
+  .intel-body {
+    padding: var(--s-3);
+  }
+
+  .intel-text {
+    max-height: 360px;
+  }
+
+  .intel-query {
+    flex-basis: 100%;
+  }
+}

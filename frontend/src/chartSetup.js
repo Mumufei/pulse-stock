@@ -1,10 +1,9 @@
 import * as echarts from 'echarts/core'
-import { BarChart, CandlestickChart, LineChart, PieChart } from 'echarts/charts'
+import { BarChart, CandlestickChart, LineChart } from 'echarts/charts'
 import {
   AxisPointerComponent,
   DataZoomComponent,
   GridComponent,
-  LegendComponent,
   MarkLineComponent,
   MarkPointComponent,
   TitleComponent,
@@ -16,11 +15,9 @@ echarts.use([
   BarChart,
   CandlestickChart,
   LineChart,
-  PieChart,
   AxisPointerComponent,
   DataZoomComponent,
   GridComponent,
-  LegendComponent,
   MarkLineComponent,
   MarkPointComponent,
   TitleComponent,

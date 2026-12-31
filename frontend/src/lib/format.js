@@ -1,11 +1,13 @@
+/* Number and date formatting. Display only — never changes a value. */
+
 export const isNum = value => typeof value === 'number' && Number.isFinite(value)
 
-export const fmtNum = (value, digits = 2) =>
-  isNum(value)
-    ? value.toLocaleString('zh-CN', { minimumFractionDigits: digits, maximumFractionDigits: digits })
-    : '—'
+const fixed = (value, digits) =>
+  value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 
-export const fmtPrice = (value, digits = 2) => (isNum(value) ? value.toFixed(digits) : '—')
+export const fmtNum = (value, digits = 2) => (isNum(value) ? fixed(value, digits) : '—')
+
+export const fmtPrice = (value, digits = 2) => (isNum(value) ? fixed(value, digits) : '—')
 
 export const fmtPct = (value, digits = 2) => {
   if (!isNum(value)) return '—'
@@ -56,7 +58,13 @@ export const fmtDateTime = value => {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return String(value)
-  return date.toLocaleString('zh-CN', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+  return date.toLocaleString('zh-CN', {
+    hour12: false,
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 }
 
 export const fmtTime = value => {
@@ -66,7 +74,8 @@ export const fmtTime = value => {
   return date.toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit' })
 }
 
-export const toneClass = value => (isNum(value) && value > 0 ? 'up' : isNum(value) && value < 0 ? 'down' : 'flat')
+/** "2026-12-30T11:30:00+08:00" -> "2026-12-30 11:30" */
+export const fmtAnchor = value => (value ? String(value).replace('T', ' ').slice(0, 16) : '—')
 
 export const shortDate = value => (value ? String(value).slice(0, 10) : '—')
 

@@ -1,0 +1,196 @@
+/* Chart containers, legends and the tooltip skin. */
+
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.echart {
+  width: 100%;
+}
+
+.echart-price {
+  height: 540px;
+}
+
+.echart-intraday {
+  height: 380px;
+}
+
+.echart-flow {
+  height: 220px;
+}
+
+.echart-compare {
+  height: 240px;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chart-legend i {
+  width: 10px;
+  height: 3px;
+  border-radius: var(--r-2);
+}
+
+.chart-legend i.dashed {
+  height: 0;
+  border-top: 1px dashed var(--text-3);
+  background: none;
+}
+
+.chart-legend-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--border);
+}
+
+.chart-legend-muted {
+  color: var(--text-4);
+}
+
+/* Tooltip (HTML built in src/charts/tooltip.js) */
+
+.chart-tip {
+  min-width: 200px;
+  padding: 10px 12px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.chart-tip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-4);
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border-soft);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.chart-tip-head em {
+  font-style: normal;
+  font-weight: 600;
+}
+
+.tip-cell {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.tip-cell span {
+  color: var(--text-3);
+}
+
+.tip-cell b {
+  font-weight: 600;
+}
+
+/* Default colours sit inside :where() so a tone class on the same element wins. */
+:where(.tip-cell b),
+:where(.chart-tip-head em),
+:where(.compare-tip-row b),
+:where(.compare-tip-row em) {
+  color: var(--text-1);
+}
+
+.chart-tip-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px var(--s-4);
+}
+
+.tip-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.tip-tags span {
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background: var(--accent-weak);
+  color: var(--accent);
+  font-size: var(--fs-xs);
+}
+
+.tip-caption {
+  color: var(--text-4);
+}
+
+.compare-tip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 220px;
+}
+
+.compare-tip-row {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.compare-tip-row i {
+  width: 10px;
+  height: 3px;
+  border-radius: var(--r-2);
+}
+
+.compare-tip-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compare-tip-row b {
+  font-weight: 600;
+}
+
+.compare-tip-row em {
+  font-style: normal;
+}
+
+@media (max-width: 720px) {
+  .echart-price {
+    height: 480px;
+  }
+
+  .echart-intraday {
+    height: 320px;
+  }
+
+  .echart-flow {
+    height: 200px;
+  }
+
+  .echart-compare {
+    height: 220px;
+  }
+
+  .chart-tip-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,101 @@
+/*
+ * Design tokens — the single source of truth for colour, type, spacing, radius,
+ * elevation and layout. Feature styles must not introduce raw hex values, and
+ * charts read these variables through src/charts/theme.js.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg: #070a10;
+  --surface-1: #0c1119;
+  --surface-2: #111824;
+  --surface-3: #17202e;
+  --border: rgba(148, 163, 184, 0.13);
+  --border-soft: rgba(148, 163, 184, 0.08);
+  --border-strong: rgba(148, 163, 184, 0.24);
+
+  /* Text — every step is >= 4.5:1 on every surface */
+  --text-1: #e9eef6;
+  --text-2: #b9c4d4;
+  --text-3: #8d9aae;
+  --text-4: #7a889e;
+
+  /* Accent */
+  --accent: #4da3ff;
+  --accent-strong: #6fb4ff;
+  --accent-weak: rgba(77, 163, 255, 0.12);
+  --accent-border: rgba(77, 163, 255, 0.34);
+  --on-accent: #04121f;
+
+  /* Direction colours — swapped by .green-up on <html> */
+  --up: #ff4d5f;
+  --up-weak: rgba(255, 77, 95, 0.12);
+  --up-border: rgba(255, 77, 95, 0.36);
+  --down: #20c997;
+  --down-weak: rgba(32, 201, 151, 0.12);
+  --down-border: rgba(32, 201, 151, 0.36);
+
+  /* Status (kept apart from direction colours on purpose) */
+  --warn: #f7c948;
+  --warn-weak: rgba(247, 201, 72, 0.1);
+  --warn-border: rgba(247, 201, 72, 0.34);
+  --danger: #ff7b7b;
+  --danger-weak: rgba(255, 123, 123, 0.1);
+  --danger-border: rgba(255, 123, 123, 0.4);
+
+  /* Typography */
+  --font-sans: 'Inter', 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', 'Cascadia Code', Consolas, monospace;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-base: 13px;
+  --fs-md: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 24px;
+  --fs-num-sm: 18px;
+  --fs-num-md: 26px;
+  --fs-num-lg: 38px;
+  --fs-num-xl: 34px;
+  --lh-tight: 1.25;
+  --lh-base: 1.55;
+  --lh-loose: 1.7;
+
+  /* Spacing */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 40px;
+
+  /* Radius / elevation / layering */
+  --r-2: 2px;
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.5);
+  --z-topbar: 40;
+  --z-dropdown: 60;
+  --z-tooltip: 80;
+
+  /* Layout */
+  --shell-max: 1440px;
+  --shell-pad: 24px;
+  --topbar-h: 64px;
+  --side-w: 360px;
+}
+
+.green-up {
+  --up: #20c997;
+  --up-weak: rgba(32, 201, 151, 0.12);
+  --up-border: rgba(32, 201, 151, 0.36);
+  --down: #ff4d5f;
+  --down-weak: rgba(255, 77, 95, 0.12);
+  --down-border: rgba(255, 77, 95, 0.36);
+}
