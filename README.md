@@ -178,7 +178,7 @@ GitHub Actions 工作流 `.github/workflows/intel-scheduled.yml` 每 10 分钟�
 
 ## 云部署
 
-项目使用腾讯云 CloudBase CloudRun 部署：根目录 `cloudbaserc.json` 指定环境 `boring-anaconda-d7f9lwb9dbc8bf41` 与 `pulse-stock` 服务，`Dockerfile` 将 React/Vite 静态页面和 FastAPI API 打包到同一个容器，监听 9000 端口。当前公网服务版本为 **`pulse-stock-015`**（2026-12-29，含阶段5 M1 只读面板）；原有 CloudBase PostgreSQL 情报持久化、`INTEL_SCHEDULER_SECRET`、watchlist 等环境变量保持不变；部署后 `/api/v1/health` 返回 `quotes/history/intel=live`，前端静态资源 `index-C4IH7c0E.js` / `index--4OexBV6.css` 已上线，公网 M1 接口已用 600519 验证（`/api/v1/stocks/600519/m1` 返回 200，HOLD/HIGH_ENTROPY）。后续更新可在具备 CloudBase 登录态的环境执行：
+项目使用腾讯云 CloudBase CloudRun 部署：根目录 `cloudbaserc.json` 指定环境 `boring-anaconda-d7f9lwb9dbc8bf41` 与 `pulse-stock` 服务，`Dockerfile` 将 React/Vite 静态页面和 FastAPI API 打包到同一个容器，监听 9000 端口。当前公网服务版本为 **`pulse-stock-016`**（2026-12-31，前端重构版）；原有 CloudBase PostgreSQL 情报持久化、`INTEL_SCHEDULER_SECRET`、watchlist 等环境变量保持不变；部署后 `/api/v1/health` 返回 `quotes/history/intel=live`，前端静态资源 `index-Bqt-691U.js` / `index-BGC4erQn.css`（以及 `react-*`、`echarts-*`、`icons-*` 分包）已上线，公网 M1 接口已用 600519 验证（`/api/v1/stocks/600519/m1` 返回 200，HOLD/HIGH_ENTROPY）。后续更新可在具备 CloudBase 登录态的环境执行：
 
 ```bash
 cloudbase cloudrun deploy --env-id boring-anaconda-d7f9lwb9dbc8bf41 \
@@ -189,7 +189,7 @@ cloudbase cloudrun deploy --env-id boring-anaconda-d7f9lwb9dbc8bf41 \
 
 ## 交付状态
 
-- **公网看板**：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com>（阶段四 + 阶段5 M1 只读面板，CloudRun 版本 `pulse-stock-015`）
+- **公网看板**：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com>（阶段四 + 阶段5 M1 只读面板，前端重构版，CloudRun 版本 `pulse-stock-016`）
 - **公网 API 文档**：<https://pulse-stock-357917-13-1258728681.sh.run.tcloudbase.com/docs>
 - 本机访问：<http://127.0.0.1:8000>（运行服务时可用）
 - 本机 API 文档：<http://127.0.0.1:8000/docs>
